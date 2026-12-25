@@ -4,7 +4,6 @@ let bgmTimer = null;
 let bgmStep = 0;
 let currentBgmMode = 'prep'; // 'prep' | 'battle' | 'boss'
 
-// 音量設定の読み込み（初期値: BGM 60%, SE 80%）
 let soundConfig = JSON.parse(localStorage.getItem('hexSoundConfig')) || {
   bgmVol: 0.6,
   seVol: 0.8
@@ -17,7 +16,6 @@ function saveSoundConfig() {
 function initAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    // 音割れ防止のコンプレッサーとマスターゲインを接続
     const compressor = audioCtx.createDynamicsCompressor();
     compressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
     compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
@@ -45,7 +43,6 @@ function playTone(freq, type = 'square', duration = 0.08, baseVol = 0.35, slideT
     if (!audioCtx) initAudio();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    // 以前の約4.5倍の出力になるよう計算
     const finalVol = Math.min(0.95, baseVol * sliderVol * 1.4);
 
     osc.type = type;
@@ -74,6 +71,9 @@ const SFX = {
     if (type === 'sniper') playTone(320, 'sawtooth', 0.16, 0.35, 90);
     else if (type === 'gatling') playTone(750, 'square', 0.05, 0.22, 400);
     else if (type === 'frost') playTone(980, 'triangle', 0.1, 0.35, 620);
+    else if (type === 'splash') playTone(180, 'sawtooth', 0.18, 0.4, 55);
+    else if (type === 'laser') playTone(1200, 'square', 0.12, 0.28, 300);
+    else if (type === 'miner') playTone(880, 'triangle', 0.08, 0.3, 1320);
     else playTone(520, 'square', 0.07, 0.3, 220);
   },
   hit: () => playTone(180, 'square', 0.06, 0.28, 90),
@@ -87,7 +87,6 @@ const SFX = {
   }
 };
 
-// スマホスピーカーでも聞き取りやすい波形（square / triangle）に変更した3種のBGM
 const BGM_PATTERNS = {
   prep: {
     label: '準備フェーズ (CALM)',
