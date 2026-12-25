@@ -35,7 +35,8 @@
       <div class="stat">DIST: <span id="ui-dist">0</span>m</div>
       <div class="stat">HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
       <div class="stat coin">COIN: <span id="ui-coin">0</span>G</div>
-      <div style="display:flex; gap:5px;">
+      <div style="display:flex; gap:4px;">
+        <button id="btn-speed" class="pixel-btn" onclick="toggleGameSpeed()">⏩ ×1</button>
         <button class="pixel-btn" onclick="returnToHome()">🏠</button>
         <button class="pixel-btn" onclick="openSoundModal()">⚙</button>
         <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ 開始</button>
@@ -113,17 +114,17 @@
         <div style="margin-bottom:12px;">
           <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
             <span>♪ BGM 音量</span>
-            <span id="bgm-vol-val">50%</span>
+            <span id="bgm-vol-val">60%</span>
           </label>
-          <input type="range" id="bgm-slider" min="0" max="100" value="50" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
+          <input type="range" id="bgm-slider" min="0" max="100" value="60" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
         </div>
 
         <div>
           <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
             <span>⚡ 効果音 (SE) 音量</span>
-            <span id="se-vol-val">70%</span>
+            <span id="se-vol-val">80%</span>
           </label>
-          <input type="range" id="se-slider" min="0" max="100" value="70" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
+          <input type="range" id="se-slider" min="0" max="100" value="80" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
         </div>
       </div>
 
