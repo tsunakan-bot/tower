@@ -1,6 +1,4 @@
-// ★ 世界ランキングを有効にする場合は、Firebase Realtime DatabaseのURL（末尾に /scores.json）をここに貼り付けます
-// 例: const ONLINE_DB_URL = "https://firebaseio.com";
-const ONLINE_DB_URL = "";
+const ONLINE_DB_URL = "https://firebaseio.com";
 
 function openLeaderboardModal() {
   initAudio();
