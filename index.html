@@ -13,8 +13,9 @@
     <div class="stat">DIST: <span id="ui-dist">0</span>m</div>
     <div class="stat">HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
     <div class="stat coin">COIN: <span id="ui-coin">0</span>G</div>
-    <div style="display:flex; gap:6px;">
-      <button class="pixel-btn yellow" onclick="openSkillTree(false)">🌳 ツリー</button>
+    <div style="display:flex; gap:5px;">
+      <button id="btn-bgm" class="pixel-btn" onclick="toggleBgm()">♪ BGM:OFF</button>
+      <button class="pixel-btn yellow" onclick="openSkillTree(false)">★ ツリー</button>
       <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ 開始</button>
     </div>
   </header>
@@ -23,7 +24,7 @@
     <section class="canvas-wrapper pixel-box">
       <div id="wave-warning" class="warning-banner">⚠ 準備フェーズ：六角形台座をタップしてタワー配置</div>
       <canvas id="gameCanvas" width="540" height="540"></canvas>
-      <div class="canvas-hint">※ コア周りの六角形をタップして選択</div>
+      <div class="canvas-hint">※ コア周りの六角形をタップして選択（隣り合うタワーでシナジー発生！）</div>
     </section>
 
     <section class="pixel-box">
@@ -46,18 +47,19 @@
 
   <div id="tree-modal" class="modal">
     <div class="modal-box pixel-box">
-      <h2 id="tree-modal-title" class="modal-title">🌳 HEX SKILL TREE</h2>
+      <h2 id="tree-modal-title" class="modal-title">★ STARLIGHT SKILL TREE</h2>
       <div style="font-size:0.85rem; color:#ffd166; font-weight:bold;">所持コイン: <span id="tree-coin">0</span>G</div>
       <div class="tree-container" id="tree-container">
         <canvas id="treeCanvas" width="500" height="340"></canvas>
       </div>
       <div class="node-detail-box" id="node-detail">
-        <span style="color:#8d99ae; font-size:0.8rem;">ツリーのノードをタップして詳細表示</span>
+        <span style="color:#8d99ae; font-size:0.8rem;">星型ツリーのノードをタップして詳細表示</span>
       </div>
       <button id="tree-close-btn" class="pixel-btn green big-btn" onclick="closeSkillTree()">防衛に戻る</button>
     </div>
   </div>
 
+  <script src="sound.js"></script>
   <script src="data.js"></script>
   <script src="tree.js"></script>
   <script src="ui.js"></script>
