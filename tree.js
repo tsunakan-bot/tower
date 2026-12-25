@@ -2,6 +2,7 @@ let selectedNodeId = 'root';
 let isGameOverMode = false;
 
 function openSkillTree(fromGameOver) {
+  SFX.click();
   isGameOverMode = fromGameOver;
   const titleEl = document.getElementById('tree-modal-title');
   const closeBtn = document.getElementById('tree-close-btn');
@@ -14,7 +15,7 @@ function openSkillTree(fromGameOver) {
     titleEl.innerHTML = `<span class="red-text">GAME OVER!</span> 獲得コイン: +${earned}G`;
     closeBtn.innerText = '↻ 新しい防衛を開始する';
   } else {
-    titleEl.innerText = '🌳 HEX SKILL TREE (永続強化)';
+    titleEl.innerText = '★ STARLIGHT SKILL TREE (5属性強化)';
     closeBtn.innerText = '閉じる';
   }
 
@@ -23,6 +24,7 @@ function openSkillTree(fromGameOver) {
 }
 
 function closeSkillTree() {
+  SFX.click();
   if (isGameOverMode) {
     restartGame();
   } else {
@@ -45,6 +47,22 @@ function renderSkillTreeUI() {
   const tCtx = tCanvas.getContext('2d');
   tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
 
+  // 背景に薄い五芒星ガイド線を描画
+  const outerIds = ['crit', 'blt', 'syn2', 'coin1', 'mult'];
+  tCtx.strokeStyle = '#1e2235';
+  tCtx.lineWidth = 2;
+  tCtx.beginPath();
+  outerIds.forEach((id, idx) => {
+    const n = SKILL_NODES.find(item => item.id === id);
+    const x = (n.x / 100) * tCanvas.width;
+    const y = (n.y / 100) * tCanvas.height;
+    if (idx === 0) tCtx.moveTo(x, y);
+    else tCtx.lineTo(x, y);
+  });
+  tCtx.closePath();
+  tCtx.stroke();
+
+  // 親子ノードの接続線
   SKILL_NODES.forEach(node => {
     if (node.parent) {
       const pNode = SKILL_NODES.find(n => n.id === node.parent);
@@ -53,8 +71,8 @@ function renderSkillTreeUI() {
       const x2 = (node.x / 100) * tCanvas.width;
       const y2 = (node.y / 100) * tCanvas.height;
 
-      tCtx.strokeStyle = isNodeUnlocked(node) ? '#4cc9f0' : '#3a3d5b';
-      tCtx.lineWidth = isNodeUnlocked(node) ? 4 : 2;
+      tCtx.strokeStyle = isNodeUnlocked(node) ? '#ffd166' : '#3a3d5b';
+      tCtx.lineWidth = isNodeUnlocked(node) ? 3 : 2;
       tCtx.beginPath();
       tCtx.moveTo(x1, y1);
       tCtx.lineTo(x2, y2);
@@ -68,8 +86,9 @@ function renderSkillTreeUI() {
     div.className = `tree-node ${unlocked ? 'unlocked' : 'locked'} ${isMax ? 'maxed' : ''} ${selectedNodeId === node.id ? 'selected' : ''}`;
     div.style.left = node.x + '%';
     div.style.top = node.y + '%';
-    div.innerHTML = `<strong>${node.name}</strong><span>Lv.${lv}/${node.maxLv}</span>`;
+    div.innerHTML = `<small style="color:#ffd166;font-size:0.55rem;">[${node.cat}]</small><strong>${node.name}</strong><span>Lv.${lv}/${node.maxLv}</span>`;
     div.onclick = () => {
+      SFX.click();
       selectedNodeId = node.id;
       renderSkillTreeUI();
     };
@@ -90,8 +109,8 @@ function renderSkillTreeUI() {
     else btnHtml = `<button class="pixel-btn green" ${meta.coins < cost ? 'disabled' : ''} onclick="upgradeNode('${selNode.id}', ${cost})">${cost}G で強化する</button>`;
 
     detailBox.innerHTML = `
-      <div style="font-weight:bold; color:#4cc9f0;">【${selNode.name}】 Lv.${lv} / ${selNode.maxLv}</div>
-      <div style="font-size:0.8rem; margin:4px 0;">${selNode.desc}</div>
+      <div style="font-weight:bold; color:#4cc9f0;">[${selNode.cat}] ${selNode.name} (Lv.${lv}/${selNode.maxLv})</div>
+      <div style="font-size:0.78rem; margin:4px 0;">${selNode.desc}</div>
       <div>${btnHtml}</div>
     `;
   }
@@ -99,6 +118,7 @@ function renderSkillTreeUI() {
 
 function upgradeNode(id, cost) {
   if (meta.coins < cost) return;
+  SFX.upgrade();
   meta.coins -= cost;
   meta.skills[id] = (meta.skills[id] || 0) + 1;
   saveMeta();
