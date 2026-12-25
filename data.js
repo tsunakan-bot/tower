@@ -133,7 +133,7 @@ let defaultMeta = {
   playerName: '司令官',
   coins: 0,
   skills: {},
-  stats: { bestWave: 1, bestDist: 0, totalKills: 0, maxPower: 0 },
+  stats: { bestWave: 1, bestEndlessWave: 1, bestDist: 0, totalKills: 0, maxPower: 0 },
   seenEnemies: {},
   seenTowers: { basic: true }
 };
@@ -151,9 +151,12 @@ function saveMeta() { localStorage.setItem('hexFormulaMetaV3', JSON.stringify(me
 function getSkillLv(id) { return meta.skills[id] || 0; }
 
 let game = {
+  mode: 'normal', // 'normal' | 'endless'
+  autoWave: false,
   wave: 1, distance: 0, hp: 100, maxHp: 100, isWaveActive: false,
   speedMult: 1, mergeMode: false, mergeSelectIdx: null,
   selectedSocket: 0, unlockedTowers: ['basic'], inventory: [],
-  sockets: [], enemies: [], bullets: [], spawnQueue: [], spawnTimer: 0,
+  sockets: [], enemies: [], bullets: [], popups: [], shakeTimer: 0,
+  spawnQueue: [], spawnTimer: 0,
   waveDirAngle: 0, waveDirName: '上(北)'
 };
