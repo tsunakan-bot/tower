@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HEX FORMULA TD - ドット絵数式防衛</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="top-bar pixel-box">
+    <div class="stat">WAVE: <span id="ui-wave">1</span></div>
+    <div class="stat">DISTANCE: <span id="ui-dist">0</span>m</div>
+    <div class="stat">CORE HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
+    <div class="stat coin">COIN: <span id="ui-coin">0</span>G</div>
+    <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ WAVE開始</button>
+  </header>
+
+  <main class="main-layout">
+    <section class="canvas-wrapper pixel-box">
+      <div id="wave-warning" class="warning-banner">⚠ 準備フェーズ：台座をクリックしてタワーを配置しよう</div>
+      <canvas id="gameCanvas" width="540" height="540"></canvas>
+      <div class="canvas-hint">※ 中心のコア周りの「＋」またはタワーをクリックして選択</div>
+    </section>
+
+    <aside class="control-panel">
+      <div class="panel-section pixel-box" id="slot-inspector">
+        <h2 class="panel-title">📍 選択スロット: <span id="sel-slot-name">未選択</span></h2>
+        <div id="inspector-content">
+          <p class="guide-text">左の画面から6つの台座のどれかをクリックしてください。</p>
+        </div>
+      </div>
+
+      <div class="panel-section pixel-box">
+        <h2 class="panel-title">📦 所持数式ブロック (クリックでセット)</h2>
+        <div id="block-inventory" class="block-grid"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="reward-modal" class="modal">
+    <div class="modal-box pixel-box">
+      <h2 class="modal-title">★ WAVE CLEAR! 報酬を1つ選択 ★</h2>
+      <div id="reward-list" class="reward-grid"></div>
+    </div>
+  </div>
+
+  <div id="gameover-modal" class="modal">
+    <div class="modal-box pixel-box">
+      <h2 class="modal-title red-text">GAME OVER - コアが破壊された！</h2>
+      <p id="result-summary">到達距離: 0m / 獲得コイン: 0G</p>
+      <hr class="pixel-hr">
+      <h3 class="sub-title">🌳 スキルツリー (所持コイン: <span id="tree-coin">0</span>G)</h3>
+      <div id="skill-tree-list" class="skill-grid"></div>
+      <button class="pixel-btn green big-btn" onclick="restartGame()">↻ 新しい防衛を開始する</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="ui.js"></script>
+  <script src="battle.js"></script>
+  <script src="render.js"></script>
+</body>
+</html>
