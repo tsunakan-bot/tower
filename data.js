@@ -2,6 +2,25 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
+// インフレ数値を読みやすく短縮表示する関数 (例: 2500000 -> 2.50M)
+function formatNum(num) {
+  if (num < 10000) return Math.floor(num).toLocaleString();
+  const units = [
+    { val: 1e18, suffix: 'Qi' },
+    { val: 1e15, suffix: 'Qa' },
+    { val: 1e12, suffix: 'T' },
+    { val: 1e9,  suffix: 'B' },
+    { val: 1e6,  suffix: 'M' },
+    { val: 1e3,  suffix: 'K' }
+  ];
+  for (let i = 0; i < units.length; i++) {
+    if (num >= units[i].val) {
+      return (num / units[i].val).toFixed(2) + units[i].suffix;
+    }
+  }
+  return Math.floor(num).toString();
+}
+
 const TOWER_TYPES = {
   basic: {
     id: 'basic', name: '基本六角砲', color: '#4cc9f0',
@@ -47,15 +66,20 @@ const TOWER_TYPES = {
   }
 };
 
+// 全12種類の多角形エネミー図鑑（頂点が増えるほど強力・円は存在しない）
 const ENEMY_CODEX = [
-  { sides: 3, name: 'トライアングル (3角)', color: '#ef476f', desc: '最弱の偵察機。群れで押し寄せる基本エネミー。' },
-  { sides: 4, name: 'スクエア (4角)', color: '#ff9f1c', desc: 'WAVE2から出現する標準機。少しタフな装甲を持つ。' },
-  { sides: 5, name: 'ペンタゴン (5角)', color: '#f72585', desc: 'WAVE終盤に現れる重戦車。コアへの衝撃が大きい。' },
-  { sides: 6, name: 'ヘキサゴン・ロード (6角)', color: '#ffd166', desc: '3WAVEごとに襲来する中ボス。高い耐久力を誇る。' },
-  { sides: 7, name: 'ヘプタ・ランナー (7角)', color: '#06d6a0', desc: 'WAVE4から混ざる高速特攻機。素早く懐に潜り込む。' },
-  { sides: 8, name: 'オクタ・フォート (8角)', color: '#b5179e', desc: 'WAVE5から出現する超重装甲要塞。非常に硬い。' },
-  { sides: 9, name: 'ノナ・リジェネ (9角)', color: '#4cc9f0', desc: 'WAVE7から出現。時間経過でHPを自己修復する厄介な敵。' },
-  { sides: 10, name: 'デカゴン・エンペラー (10角)', color: '#ffffff', desc: 'WAVE9以降に登場する超巨大皇帝。桁違いのHPを持つ。' }
+  { sides: 3, name: 'トライアングル (3頂点)', color: '#ef476f', desc: '最弱の偵察機。群れで押し寄せる基本エネミー。' },
+  { sides: 4, name: 'スクエア (4頂点)', color: '#ff9f1c', desc: 'WAVE2から出現する標準機。少しタフな装甲を持つ。' },
+  { sides: 5, name: 'ペンタゴン (5頂点)', color: '#f72585', desc: 'WAVE終盤に現れる重戦車。コアへの衝撃が大きい。' },
+  { sides: 6, name: 'ヘキサゴン・ロード (6頂点)', color: '#ffd166', desc: '3WAVEごとに襲来する中ボス。高い耐久力を誇る。' },
+  { sides: 7, name: 'ヘプタ・ランナー (7頂点)', color: '#06d6a0', desc: 'WAVE4から混ざる高速特攻機。素早く懐に潜り込む。' },
+  { sides: 8, name: 'オクタ・フォート (8頂点)', color: '#b5179e', desc: 'WAVE5から出現する超重装甲要塞。非常に硬い。' },
+  { sides: 9, name: 'ノナ・リジェネ (9頂点)', color: '#4cc9f0', desc: 'WAVE7から出現。時間経過でHPを自己修復する厄介な敵。' },
+  { sides: 10, name: 'デカゴン・エンペラー (10頂点)', color: '#ffffff', desc: 'WAVE9のボス。10の頂点を持つ超巨大皇帝。' },
+  { sides: 11, name: 'ヘンデカ・ファントム (11頂点)', color: '#7209b7', desc: 'WAVE11以降に出現。高速移動と高耐久を併せ持つ鋭角機。' },
+  { sides: 12, name: 'ドデカ・タイタン (12頂点)', color: '#f77f00', desc: 'WAVE12のボス。12の角を持つ黄金の巨神。' },
+  { sides: 15, name: 'ペンタデカ・アビス (15頂点)', color: '#00bbf9', desc: 'WAVE15の深層ボス。自己再生＋超絶HPを持つ深淵の支配者。' },
+  { sides: 20, name: 'アストラル・スター (20頂点星型)', color: '#ff0054', desc: 'WAVE18以降に降臨する10芒星（20頂点）の究極存在。' }
 ];
 
 const ACHIEVEMENTS = [
@@ -63,8 +87,9 @@ const ACHIEVEMENTS = [
   { id: 'kill100', title: 'ポリゴンスレイヤー', desc: '累計100体の敵を撃破する', check: m => m.stats.totalKills >= 100 },
   { id: 'wave3', title: '六角ボス撃破', desc: 'WAVE 4に到達する', check: m => m.stats.bestWave >= 4 },
   { id: 'wave10', title: '皇帝討伐者', desc: 'WAVE 10に到達する', check: m => m.stats.bestWave >= 10 },
+  { id: 'wave18', title: '星芒の征服者', desc: 'WAVE 18に到達する', check: m => m.stats.bestWave >= 18 },
   { id: 'pow100', title: '数式ブレイカー', desc: '単発出力パワー 100以上を達成', check: m => m.stats.maxPower >= 100 },
-  { id: 'pow1000', title: 'インフレの極み', desc: '単発出力パワー 1,000以上を達成', check: m => m.stats.maxPower >= 1000 },
+  { id: 'pow1m', title: 'メガインフレ達成', desc: '単発出力パワー 1.00M(100万)以上を達成', check: m => m.stats.maxPower >= 1000000 },
   { id: 'allTowers', title: '全兵器解放', desc: '全7種類のタワーを建設した', check: m => Object.keys(m.seenTowers).length >= 7 }
 ];
 
