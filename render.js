@@ -35,7 +35,15 @@ function drawPixelRect(x, y, w, h, color) {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  // 大火力・被弾時の画面揺れ（シェイク）
+  if (game.shakeTimer > 0) {
+    const sx = (Math.random() - 0.5) * game.shakeTimer * 1.6;
+    const sy = (Math.random() - 0.5) * game.shakeTimer * 1.6;
+    ctx.translate(sx, sy);
+  }
+
+  ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
 
   ctx.fillStyle = '#1e2030';
   const offset = Math.floor(game.distance * 2) % 30;
@@ -127,6 +135,21 @@ function draw() {
       drawPixelPoly(b.x, b.y, 4, 6, b.color);
     }
   });
+
+  // ダメージポップアップ描画
+  game.popups.forEach(p => {
+    ctx.globalAlpha = Math.min(1, p.life / 12);
+    const fontSize = Math.round(13 * p.scale);
+    ctx.font = `bold ${fontSize}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000000';
+    ctx.fillText(p.text, Math.round(p.x + 2), Math.round(p.y + 2));
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
+    ctx.globalAlpha = 1.0;
+  });
+
+  ctx.restore();
 }
 
 function mainLoop() {
