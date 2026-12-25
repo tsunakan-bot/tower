@@ -12,6 +12,23 @@ function drawPixelPoly(cx, cy, radius, sides, fillColor, strokeColor = null, lin
   if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = lineWidth; ctx.stroke(); }
 }
 
+function drawPixelStar(cx, cy, outerRadius, points, fillColor, strokeColor = null, lineWidth = 2, rotation = -Math.PI / 2) {
+  const totalVertices = points * 2;
+  const innerRadius = outerRadius * 0.55;
+  ctx.beginPath();
+  for (let i = 0; i < totalVertices; i++) {
+    const r = (i % 2 === 0) ? outerRadius : innerRadius;
+    const angle = ((Math.PI * 2) / totalVertices) * i + rotation;
+    const px = Math.round(cx + Math.cos(angle) * r);
+    const py = Math.round(cy + Math.sin(angle) * r);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  if (fillColor) { ctx.fillStyle = fillColor; ctx.fill(); }
+  if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
+
 function drawPixelRect(x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h));
@@ -26,10 +43,8 @@ function draw() {
     for (let y = offset; y < 540; y += 30) ctx.fillRect(x, y, 2, 2);
   }
 
-  // ベースの六角リング
   drawPixelPoly(270, 270, 92, 6, null, '#2b2d42', 4, -Math.PI / 6);
 
-  // 隣接シナジー（隣同士にタワーがある区間）を緑のエネルギー線で発光表示
   for (let i = 0; i < 6; i++) {
     const s1 = game.sockets[i];
     const s2 = game.sockets[(i + 1) % 6];
@@ -49,12 +64,10 @@ function draw() {
     ctx.fillText('▼ ENEMY ▼', wx, wy);
   }
 
-  // 中心コア
   drawPixelPoly(270, 270, 26, 6, '#3a86ff', '#ffffff', 3, -Math.PI / 6);
   drawPixelPoly(270, 270, 14, 6, '#4cc9f0', null, 0, -Math.PI / 6);
   drawPixelRect(270, 270, 8, 8, '#ffffff');
 
-  // 6つの六角形台座＆タワー
   game.sockets.forEach(s => {
     const isSel = game.selectedSocket === s.index;
 
@@ -78,18 +91,23 @@ function draw() {
       drawPixelPoly(s.x, s.y, 9, 6, '#14141f', null, 0, -Math.PI / 6);
       drawPixelRect(s.x, s.y, 4, 4, '#ffffff');
 
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(calcTowerPower(s), s.x, s.y + 32);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(formatNum(calcTowerPower(s)), s.x, s.y + 32);
     }
   });
 
-  // 敵キャラクター（頂点数に応じて進化）
   game.enemies.forEach(e => {
     const aimAngle = Math.atan2(270 - e.y, 270 - e.x);
     const fill = e.slowTimer > 0 ? '#a8dadc' : e.color;
-    drawPixelPoly(e.x, e.y, e.size, e.sides, fill, '#ffffff', 2, aimAngle);
-    if (e.sides >= 5) {
-      drawPixelPoly(e.x, e.y, e.size * 0.45, e.sides, '#14141f', null, 0, aimAngle);
+
+    if (e.sides >= 20) {
+      drawPixelStar(e.x, e.y, e.size, 10, fill, '#ffffff', 2, aimAngle);
+      drawPixelPoly(e.x, e.y, e.size * 0.35, 6, '#14141f', null, 0, aimAngle);
+    } else {
+      drawPixelPoly(e.x, e.y, e.size, e.sides, fill, '#ffffff', 2, aimAngle);
+      if (e.sides >= 5) {
+        drawPixelPoly(e.x, e.y, e.size * 0.45, e.sides, '#14141f', null, 0, aimAngle);
+      }
     }
 
     const hpRatio = Math.max(0, e.hp / e.maxHp);
@@ -97,7 +115,6 @@ function draw() {
     ctx.fillStyle = '#06d6a0'; ctx.fillRect(e.x - 14, e.y - e.size - 8, 28 * hpRatio, 4);
   });
 
-  // 弾（種類ごとに形状変化）
   game.bullets.forEach(b => {
     if (b.kind === 'laser') {
       drawPixelPoly(b.x, b.y, 9, 4, '#ffffff', b.color, 2, Math.atan2(b.vy, b.vx));
