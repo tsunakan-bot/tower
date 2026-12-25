@@ -112,11 +112,22 @@ function startNextWave() {
   game.spawnTimer = 0;
 }
 
+function damageEnemy(enemy, amount, isFrost) {
+  if (!enemy || enemy.hp <= 0) return;
+  enemy.hp -= amount;
+  if (isFrost) enemy.slowTimer = 90;
+  if (enemy.hp <= 0) {
+    SFX.kill();
+    meta.stats.totalKills++;
+    const idx = game.enemies.indexOf(enemy);
+    if (idx !== -1) game.enemies.splice(idx, 1);
+  }
+}
+
 function updateBattle() {
   if (!game.isWaveActive) return;
 
   const mult = game.speedMult;
-
   game.distance += 0.2 * mult;
   if (game.distance > meta.stats.bestDist) meta.stats.bestDist = game.distance;
   document.getElementById('ui-dist').innerText = Math.floor(game.distance);
@@ -169,9 +180,10 @@ function updateBattle() {
 
   game.sockets.forEach(s => {
     if (!s.towerType) return;
-    const power = calcTowerPower(s);
-    if (power <= 0) return;
     if (s.cooldown > 0) { s.cooldown--; return; }
+
+    const power = calcTowerPower(s, true);
+    if (power <= 0) return;
 
     const t = TOWER_TYPES[s.towerType];
     const syn = getAdjacentSynergy(s.index);
@@ -188,9 +200,14 @@ function updateBattle() {
       SFX.shoot(s.towerType);
       const dmg = s.towerType === 'gatling' ? Math.max(1, Math.floor(power / 2)) : power;
       const baseRate = s.towerType === 'gatling' ? Math.max(4, 55 - power * 2) : t.fireRate;
+      const ang = Math.atan2(target.y - s.y, target.x - s.x);
+
       game.bullets.push({
-        x: s.x, y: s.y, tx: target.x, ty: target.y,
-        target: target, dmg: dmg, color: t.color, isFrost: s.towerType === 'frost', spd: bulletSpd
+        x: s.x, y: s.y,
+        vx: Math.cos(ang) * bulletSpd,
+        vy: Math.sin(ang) * bulletSpd,
+        target: target, dmg: dmg, color: t.color,
+        kind: s.towerType, life: 45, hitList: []
       });
       s.cooldown = Math.max(3, Math.round((baseRate * spdSkillMult) / syn.speedMult));
     }
@@ -198,24 +215,65 @@ function updateBattle() {
 
   for (let i = game.bullets.length - 1; i >= 0; i--) {
     const b = game.bullets[i];
-    const tx = b.target && b.target.hp > 0 ? b.target.x : b.tx;
-    const ty = b.target && b.target.hp > 0 ? b.target.y : b.ty;
-    const dx = tx - b.x, dy = ty - b.y, dist = Math.hypot(dx, dy);
-    if (dist < 10) {
-      if (b.target && b.target.hp > 0) {
-        b.target.hp -= b.dmg;
-        if (b.isFrost) b.target.slowTimer = 90;
-        if (b.target.hp <= 0) {
+
+    // 貫通レーザーは直進し、それ以外は追尾
+    if (b.kind === 'laser') {
+      b.x += b.vx * 1.4;
+      b.y += b.vy * 1.4;
+      b.life--;
+      for (let j = game.enemies.length - 1; j >= 0; j--) {
+        const e = game.enemies[j];
+        if (!b.hitList.includes(e) && Math.hypot(e.x - b.x, e.y - b.y) <= e.size + 8) {
+          b.hitList.push(e);
+          damageEnemy(e, b.dmg, false);
+          SFX.hit();
+        }
+      }
+      if (b.life <= 0) game.bullets.splice(i, 1);
+      continue;
+    }
+
+    if (b.target && b.target.hp > 0) {
+      const ang = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+      const spd = Math.hypot(b.vx, b.vy);
+      b.vx = Math.cos(ang) * spd;
+      b.vy = Math.sin(ang) * spd;
+    }
+    b.x += b.vx;
+    b.y += b.vy;
+    b.life--;
+
+    // 敵との命中判定
+    let hitEnemy = null;
+    for (let j = 0; j < game.enemies.length; j++) {
+      const e = game.enemies[j];
+      if (Math.hypot(e.x - b.x, e.y - b.y) <= e.size + 6) {
+        hitEnemy = e;
+        break;
+      }
+    }
+
+    if (hitEnemy || b.life <= 0) {
+      if (hitEnemy) {
+        if (b.kind === 'splash') {
+          // 範囲爆撃：着弾地点から半径65px以内のすべての敵にダメージ
+          const targets = game.enemies.filter(e => Math.hypot(e.x - b.x, e.y - b.y) <= 65);
+          targets.forEach(e => damageEnemy(e, b.dmg, false));
           SFX.kill();
-          meta.stats.totalKills++;
-          const idx = game.enemies.indexOf(b.target);
-          if (idx !== -1) game.enemies.splice(idx, 1);
+        } else if (b.kind === 'miner') {
+          // コイン採掘：出力に応じたコインを獲得＋少ダメージ
+          const gain = Math.max(1, Math.floor(Math.sqrt(b.dmg)));
+          meta.coins += gain;
+          document.getElementById('ui-coin').innerText = meta.coins;
+          damageEnemy(hitEnemy, Math.max(1, Math.floor(b.dmg * 0.4)), false);
+          SFX.hit();
         } else {
+          damageEnemy(hitEnemy, b.dmg, b.kind === 'frost');
           SFX.hit();
         }
       }
       game.bullets.splice(i, 1);
-    } else { b.x += (dx / dist) * b.spd; b.y += (dy / dist) * b.spd; }
+    }
   }
 
   if (game.spawnQueue.length === 0 && game.enemies.length === 0) {
