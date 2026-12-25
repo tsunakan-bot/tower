@@ -97,10 +97,18 @@ function draw() {
     ctx.fillStyle = '#06d6a0'; ctx.fillRect(e.x - 14, e.y - e.size - 8, 28 * hpRatio, 4);
   });
 
-  // 弾
+  // 弾（種類ごとに形状変化）
   game.bullets.forEach(b => {
-    drawPixelPoly(b.x, b.y, 6, 6, '#ffffff');
-    drawPixelPoly(b.x, b.y, 4, 6, b.color);
+    if (b.kind === 'laser') {
+      drawPixelPoly(b.x, b.y, 9, 4, '#ffffff', b.color, 2, Math.atan2(b.vy, b.vx));
+    } else if (b.kind === 'splash') {
+      drawPixelPoly(b.x, b.y, 9, 6, b.color, '#ffffff', 2);
+    } else if (b.kind === 'miner') {
+      drawPixelPoly(b.x, b.y, 7, 4, '#fee440', '#ffffff', 2);
+    } else {
+      drawPixelPoly(b.x, b.y, 6, 6, '#ffffff');
+      drawPixelPoly(b.x, b.y, 4, 6, b.color);
+    }
   });
 }
 
