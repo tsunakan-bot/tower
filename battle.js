@@ -35,7 +35,11 @@ function restartGame() {
 }
 
 function prepareNextWaveInfo() {
-  setBgmMode('prep'); // 準備フェーズBGMへ切り替え
+  setBgmMode('prep');
+  if (game.wave > meta.stats.bestWave) {
+    meta.stats.bestWave = game.wave;
+    saveMeta();
+  }
   const dirs = [
     { name: '上(北)', angle: -Math.PI / 2 }, { name: '右(東)', angle: 0 },
     { name: '下(南)', angle: Math.PI / 2 }, { name: '左(西)', angle: Math.PI },
@@ -57,7 +61,6 @@ function startNextWave() {
   document.getElementById('btn-wave').disabled = true;
 
   const isBossWave = (game.wave % 3 === 0);
-  // ボスウェーブならボス戦BGM、それ以外は通常バトルBGMへ切り替え
   setBgmMode(isBossWave ? 'boss' : 'battle');
 
   document.getElementById('wave-warning').innerText = isBossWave
@@ -113,6 +116,8 @@ function getAdjacentSynergy(socketIdx) {
 
 function calcTowerPower(socket) {
   if (!socket.towerType) return 0;
+  meta.seenTowers[socket.towerType] = true; // タワー図鑑登録
+
   const vals = socket.slots.map((invIdx, idx) => {
     if (invIdx === null) return 0;
     const b = game.inventory[invIdx];
@@ -139,7 +144,11 @@ function calcTowerPower(socket) {
     if (c === 'POW') raw = Math.pow(sumAB, 2) * bonusMult * critMult;
     else raw = sumAB * ((typeof c === 'number' && c > 0) ? c : 1) * bonusMult;
   }
-  return Math.round(raw * syn.powerMult);
+  const finalPow = Math.round(raw * syn.powerMult);
+  if (finalPow > meta.stats.maxPower) {
+    meta.stats.maxPower = finalPow;
+  }
+  return finalPow;
 }
 
 function getSingleVal(socket, idx) {
@@ -153,12 +162,14 @@ function updateBattle() {
   if (!game.isWaveActive) return;
 
   game.distance += 0.2;
+  if (game.distance > meta.stats.bestDist) meta.stats.bestDist = game.distance;
   document.getElementById('ui-dist').innerText = Math.floor(game.distance);
 
   if (game.spawnQueue.length > 0) {
     game.spawnTimer--;
     if (game.spawnTimer <= 0) {
       const data = game.spawnQueue.shift();
+      meta.seenEnemies[data.sides] = true; // 敵図鑑登録
       const angle = game.waveDirAngle !== null ? game.waveDirAngle + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
       game.enemies.push({
         x: 270 + Math.cos(angle) * 300, y: 270 + Math.sin(angle) * 300,
@@ -182,6 +193,7 @@ function updateBattle() {
       if (game.hp <= 0) {
         game.isWaveActive = false;
         setBgmMode('prep');
+        saveMeta();
         openSkillTree(true);
         return;
       }
@@ -231,6 +243,7 @@ function updateBattle() {
         if (b.isFrost) b.target.slowTimer = 90;
         if (b.target.hp <= 0) {
           SFX.kill();
+          meta.stats.totalKills++;
           const idx = game.enemies.indexOf(b.target);
           if (idx !== -1) game.enemies.splice(idx, 1);
         } else {
@@ -243,8 +256,8 @@ function updateBattle() {
 
   if (game.spawnQueue.length === 0 && game.enemies.length === 0) {
     game.isWaveActive = false;
-    setBgmMode('prep'); // クリア時に準備BGMへ戻す
+    saveMeta();
+    setBgmMode('prep');
     showWaveReward();
   }
 }
-
