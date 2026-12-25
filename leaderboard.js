@@ -44,6 +44,7 @@ function buildSelfPayload() {
     uid: getDeviceUid(),
     name: meta.playerName || '司令官',
     wave: meta.stats.bestWave,
+    endless: meta.stats.bestEndlessWave || 1,
     dist: Math.floor(meta.stats.bestDist),
     power: meta.stats.maxPower,
     kills: meta.stats.totalKills,
@@ -53,12 +54,6 @@ function buildSelfPayload() {
 
 async function submitOnlineScore() {
   const payload = buildSelfPayload();
-
-  if (!ONLINE_DB_URL) {
-    cachedRankList = [payload];
-    renderLeaderboardList(cachedRankList);
-    return;
-  }
 
   try {
     const statusEl = document.getElementById('rank-status');
@@ -98,7 +93,7 @@ async function fetchLeaderboard() {
 }
 
 function renderLeaderboardList(rawList) {
-  ['wave', 'power', 'kills'].forEach(t => {
+  ['wave', 'endless', 'power', 'kills'].forEach(t => {
     const btn = document.getElementById(`rtab-${t}`);
     if (!btn) return;
     if (t === currentRankTab) btn.classList.add('green');
@@ -106,6 +101,7 @@ function renderLeaderboardList(rawList) {
   });
 
   const sorted = [...rawList].sort((a, b) => {
+    if (currentRankTab === 'endless') return (b.endless || 1) - (a.endless || 1);
     if (currentRankTab === 'power') return (b.power || 0) - (a.power || 0);
     if (currentRankTab === 'kills') return (b.kills || 0) - (a.kills || 0);
     return (b.wave - a.wave) || (b.dist - a.dist);
@@ -119,6 +115,7 @@ function renderLeaderboardList(rawList) {
     const isMe = r.uid ? (r.uid === myUid) : (r.name === (meta.playerName || '司令官'));
 
     let mainStatText = `到達: WAVE ${r.wave} (${formatNum(r.dist)}m)`;
+    if (currentRankTab === 'endless') mainStatText = `∞ エンドレス最高: WAVE ${r.endless || 1}`;
     if (currentRankTab === 'power') mainStatText = `⚡ 最大出力パワー: ${formatNum(r.power || 0)}`;
     if (currentRankTab === 'kills') mainStatText = `👾 累計撃破数: ${formatNum(r.kills || 0)} 体`;
 
@@ -127,7 +124,7 @@ function renderLeaderboardList(rawList) {
         <div>
           <strong style="color:${isMe ? '#ffd166' : '#4cc9f0'}">${medal} ${r.name}</strong>
           <div style="font-size:0.75rem; color:#f4f4f8; margin-top:2px;">${mainStatText}</div>
-          <div style="font-size:0.65rem; color:#8d99ae;">WAVE ${r.wave} / 出力 ${formatNum(r.power || 0)} / 撃破 ${formatNum(r.kills || 0)}</div>
+          <div style="font-size:0.65rem; color:#8d99ae;">通常W${r.wave} / ∞W${r.endless || 1} / 出力${formatNum(r.power || 0)}</div>
         </div>
         <div style="font-size:0.72rem; font-weight:bold; color:#06d6a0;">${isMe ? 'YOU' : ''}</div>
       </div>`;
