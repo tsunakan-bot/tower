@@ -1,6 +1,28 @@
+function spawnDamagePopup(x, y, amount, isCoin = false) {
+  const isMega = amount >= 1000000;
+  const isCrit = amount >= 100000;
+
+  if (isMega) game.shakeTimer = Math.max(game.shakeTimer, 10);
+  else if (isCrit) game.shakeTimer = Math.max(game.shakeTimer, 5);
+
+  // 画面上のポップアップ数を制限して重くならないようにする
+  if (game.popups.length > 35) game.popups.shift();
+
+  game.popups.push({
+    x: x + (Math.random() - 0.5) * 14,
+    y: y - 10,
+    text: isCoin ? `+${formatNum(amount)}G` : (isMega ? `${formatNum(amount)}!!` : formatNum(amount)),
+    color: isCoin ? '#fee440' : (isMega ? '#ff0054' : (isCrit ? '#ffd166' : '#ffffff')),
+    scale: isMega ? 1.5 : (isCrit ? 1.25 : 1.0),
+    life: 28
+  });
+}
+
 function damageEnemy(enemy, amount, isFrost) {
   if (!enemy || enemy.hp <= 0) return;
   enemy.hp -= amount;
+  spawnDamagePopup(enemy.x, enemy.y, amount, false);
+
   if (isFrost) enemy.slowTimer = 90;
   if (enemy.hp <= 0) {
     SFX.kill();
@@ -11,6 +33,16 @@ function damageEnemy(enemy, amount, isFrost) {
 }
 
 function updateBattle() {
+  if (game.shakeTimer > 0) game.shakeTimer--;
+
+  // ダメージポップアップのアニメーション更新
+  for (let i = game.popups.length - 1; i >= 0; i--) {
+    const p = game.popups[i];
+    p.y -= 0.9;
+    p.life--;
+    if (p.life <= 0) game.popups.splice(i, 1);
+  }
+
   if (!game.isWaveActive) return;
 
   const mult = game.speedMult;
@@ -48,6 +80,7 @@ function updateBattle() {
 
     if (dist < 28) {
       SFX.damage();
+      game.shakeTimer = 8;
       const rawDmg = e.sides >= 12 ? 50 : (e.sides >= 8 ? 35 : (e.sides >= 5 ? 25 : 15));
       game.hp -= Math.max(1, Math.round(rawDmg * dmgReduce));
       game.enemies.splice(i, 1); updateUI();
@@ -148,6 +181,7 @@ function updateBattle() {
           const gain = Math.max(1, Math.floor(Math.sqrt(b.dmg)));
           meta.coins += gain;
           document.getElementById('ui-coin').innerText = formatNum(meta.coins);
+          spawnDamagePopup(hitEnemy.x, hitEnemy.y - 12, gain, true);
           damageEnemy(hitEnemy, Math.max(1, Math.floor(b.dmg * 0.4)), false);
           SFX.hit();
         } else {
