@@ -14,7 +14,7 @@
     <div class="stat">HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
     <div class="stat coin">COIN: <span id="ui-coin">0</span>G</div>
     <div style="display:flex; gap:5px;">
-      <button id="btn-bgm" class="pixel-btn" onclick="toggleBgm()">♪ BGM:OFF</button>
+      <button class="pixel-btn" onclick="openSoundModal()">⚙ 音</button>
       <button class="pixel-btn yellow" onclick="openSkillTree(false)">★ ツリー</button>
       <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ 開始</button>
     </div>
@@ -59,6 +59,42 @@
     </div>
   </div>
 
+  <!-- サウンド設定モーダル -->
+  <div id="sound-modal" class="modal">
+    <div class="modal-box pixel-box">
+      <h2 class="modal-title">⚙ SOUND SETTINGS</h2>
+      <div style="font-size:0.8rem; color:#06d6a0; margin-bottom:10px;">
+        現在の曲調: <span id="bgm-mode-label">準備フェーズ (CALM)</span>
+      </div>
+
+      <div style="text-align:left; background:#181926; padding:12px; border:2px solid #4a4e69; margin-bottom:12px;">
+        <div style="margin-bottom:12px;">
+          <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
+            <span>♪ BGM 音量</span>
+            <span id="bgm-vol-val">50%</span>
+          </label>
+          <input type="range" id="bgm-slider" min="0" max="100" value="50" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
+        </div>
+
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
+            <span>⚡ 効果音 (SE) 音量</span>
+            <span id="se-vol-val">70%</span>
+          </label>
+          <input type="range" id="se-slider" min="0" max="100" value="70" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="pixel-btn" style="flex:1;" onclick="setBgmMode('prep')">試聴:準備</button>
+        <button class="pixel-btn yellow" style="flex:1;" onclick="setBgmMode('battle')">試聴:通常戦</button>
+        <button class="pixel-btn red" style="flex:1;" onclick="setBgmMode('boss')">試聴:ボス戦</button>
+      </div>
+
+      <button class="pixel-btn green big-btn" onclick="closeSoundModal()">設定を閉じる</button>
+    </div>
+  </div>
+
   <script src="sound.js"></script>
   <script src="data.js"></script>
   <script src="tree.js"></script>
@@ -67,3 +103,4 @@
   <script src="render.js"></script>
 </body>
 </html>
+
