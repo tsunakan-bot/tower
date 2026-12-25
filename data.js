@@ -26,6 +26,24 @@ const TOWER_TYPES = {
     formulaText: '(A + B) × C (減速)', desc: '敵を遅くしダメージを与える',
     synergyDesc: '隣接：同じ種類の隣接で効果2倍！',
     fireRate: 70, range: 170
+  },
+  splash: {
+    id: 'splash', name: '範囲キャノン', color: '#ff9f1c',
+    formulaText: '(A + B) × C (爆風)', desc: '着弾時に周囲の敵へ範囲爆発ダメージ！',
+    synergyDesc: '隣接：隣のタワーの攻撃力 +15%',
+    fireRate: 75, range: 210
+  },
+  laser: {
+    id: 'laser', name: '貫通レーザー', color: '#00f5d4',
+    formulaText: '(A + B) × C (貫通)', desc: '発射したビームが敵を貫通し多段ヒット！',
+    synergyDesc: '隣接：隣のタワーの射程 +30',
+    fireRate: 85, range: 250
+  },
+  miner: {
+    id: 'miner', name: '星屑マイナー', color: '#fee440',
+    formulaText: '(A + B) × C (採掘)', desc: '命中するたび出力に応じたコインを獲得！',
+    synergyDesc: '隣接：隣のタワーの攻撃力 +20%',
+    fireRate: 90, range: 200
   }
 };
 
@@ -47,7 +65,7 @@ const ACHIEVEMENTS = [
   { id: 'wave10', title: '皇帝討伐者', desc: 'WAVE 10に到達する', check: m => m.stats.bestWave >= 10 },
   { id: 'pow100', title: '数式ブレイカー', desc: '単発出力パワー 100以上を達成', check: m => m.stats.maxPower >= 100 },
   { id: 'pow1000', title: 'インフレの極み', desc: '単発出力パワー 1,000以上を達成', check: m => m.stats.maxPower >= 1000 },
-  { id: 'allTowers', title: '全兵器解放', desc: '4種類すべてのタワーを建設した', check: m => Object.keys(m.seenTowers).length >= 4 }
+  { id: 'allTowers', title: '全兵器解放', desc: '全7種類のタワーを建設した', check: m => Object.keys(m.seenTowers).length >= 7 }
 ];
 
 const BLOCK_MASTER = [
@@ -58,14 +76,19 @@ const BLOCK_MASTER = [
   { id: 'n12', name: '12', desc: '数値 12', type: 'num', val: 12 },
   { id: 'm2', name: '×2', desc: '2倍にする', type: 'mult', val: 2 },
   { id: 'm3', name: '×3', desc: '3倍にする', type: 'mult', val: 3 },
+  { id: 'm4', name: '×4', desc: '4倍にする', type: 'mult', val: 4 },
   { id: 'pow', name: '^2', desc: '2乗する', type: 'spec', spec: 'pow' },
-  { id: 'copy', name: '左コピー', desc: '左枠と同じ値', type: 'spec', spec: 'copy' }
+  { id: 'pow3', name: '^3', desc: '3乗する(超強力)', type: 'spec', spec: 'pow3' },
+  { id: 'copy', name: '左コピー', desc: '左枠と同じ値', type: 'spec', spec: 'copy' },
+  { id: 'rng', name: '1~20', desc: 'ランダムな数値', type: 'spec', spec: 'rng' },
+  { id: 'echo', name: '隣共鳴', desc: '隣タワー出力の10%', type: 'spec', spec: 'echo' },
+  { id: 'add15', name: '+15', desc: '固定で15を加算', type: 'num', val: 15 }
 ];
 
 const SKILL_NODES = [
   { id: 'root', cat: '核', name: '★星核起動', desc: '全能力の起点。最大HP +20 / 全出力 +5%', x: 50, y: 50, maxLv: 5, baseCost: 10, parent: null },
   { id: 'atk1', cat: '攻撃', name: '火力増幅', desc: '全タワー出力 +15%', x: 50, y: 33, maxLv: 5, baseCost: 15, parent: 'root' },
-  { id: 'crit', cat: '攻撃', name: '極限乗算', desc: '乗算・2乗系の威力 +25%', x: 50, y: 19, maxLv: 4, baseCost: 30, parent: 'atk1' },
+  { id: 'crit', cat: '攻撃', name: '極限乗算', desc: '乗算・累乗系の威力 +25%', x: 50, y: 19, maxLv: 4, baseCost: 30, parent: 'atk1' },
   { id: 'over', cat: '攻撃', name: '限界突破', desc: '全タワーの最終出力をさらに +20%', x: 50, y: 7, maxLv: 3, baseCost: 60, parent: 'crit' },
   { id: 'spd1', cat: '速度', name: '装填加速', desc: '攻撃間隔 -8%短縮', x: 67, y: 44, maxLv: 4, baseCost: 20, parent: 'root' },
   { id: 'blt', cat: '速度', name: '高速弾体', desc: '弾速アップ＆連射上限解放', x: 81, y: 39, maxLv: 3, baseCost: 35, parent: 'spd1' },
