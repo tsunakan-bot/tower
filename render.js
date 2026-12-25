@@ -1,3 +1,17 @@
+function drawPixelHex(cx, cy, radius, fillColor, strokeColor = null, lineWidth = 3) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i - Math.PI / 6;
+    const px = Math.round(cx + Math.cos(angle) * radius);
+    const py = Math.round(cy + Math.sin(angle) * radius);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  if (fillColor) { ctx.fillStyle = fillColor; ctx.fill(); }
+  if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
+
 function drawPixelRect(x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h));
@@ -12,48 +26,43 @@ function draw() {
     for (let y = offset; y < 540; y += 30) ctx.fillRect(x, y, 2, 2);
   }
 
-  ctx.strokeStyle = '#2b2d42';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  game.sockets.forEach((s, i) => {
-    if (i === 0) ctx.moveTo(s.x, s.y);
-    else ctx.lineTo(s.x, s.y);
-  });
-  ctx.closePath();
-  ctx.stroke();
+  drawPixelHex(270, 270, 92, null, '#2b2d42', 4);
 
   if (!game.isWaveActive && game.waveDirAngle !== null) {
-    const wx = 270 + Math.cos(game.waveDirAngle) * 230;
-    const wy = 270 + Math.sin(game.waveDirAngle) * 230;
-    ctx.fillStyle = '#ffbe0b';
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
+    const wx = 270 + Math.cos(game.waveDirAngle) * 235, wy = 270 + Math.sin(game.waveDirAngle) * 235;
+    ctx.fillStyle = '#ffbe0b'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
     ctx.fillText('▼ ENEMY ▼', wx, wy);
   }
 
-  drawPixelRect(270, 270, 36, 36, '#3a86ff');
-  drawPixelRect(270, 270, 24, 24, '#4cc9f0');
-  drawPixelRect(270, 270, 10, 10, '#ffffff');
+  drawPixelHex(270, 270, 26, '#3a86ff', '#ffffff', 3);
+  drawPixelHex(270, 270, 14, '#4cc9f0');
+  drawPixelRect(270, 270, 8, 8, '#ffffff');
 
   game.sockets.forEach(s => {
     const isSel = game.selectedSocket === s.index;
-    if (isSel) drawPixelRect(s.x, s.y, 44, 44, '#ffd166');
-    drawPixelRect(s.x, s.y, 36, 36, '#14141f');
+
+    if (isSel) {
+      drawPixelHex(s.x, s.y, 27, null, '#ffd166', 4);
+    }
 
     if (!s.towerType) {
+      drawPixelHex(s.x, s.y, 22, '#14141f', isSel ? '#ffd166' : '#5c677d', 2);
       ctx.fillStyle = isSel ? '#ffd166' : '#8d99ae';
-      ctx.font = 'bold 20px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('+', s.x, s.y);
+      ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('+', s.x, s.y + 1);
     } else {
+      ctx.strokeStyle = TOWER_TYPES[s.towerType].color;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(270, 270); ctx.lineTo(s.x, s.y); ctx.stroke();
+
       const t = TOWER_TYPES[s.towerType];
-      drawPixelRect(s.x, s.y, 28, 28, t.color);
-      drawPixelRect(s.x, s.y, 14, 14, '#14141f');
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(calcTowerPower(s), s.x, s.y + 26);
+      drawPixelHex(s.x, s.y, 22, '#14141f', '#ffffff', 2);
+      drawPixelHex(s.x, s.y, 18, t.color);
+      drawPixelHex(s.x, s.y, 9, '#14141f');
+      drawPixelRect(s.x, s.y, 4, 4, '#ffffff');
+
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(calcTowerPower(s), s.x, s.y + 32);
     }
   });
 
@@ -61,15 +70,13 @@ function draw() {
     drawPixelRect(e.x, e.y, e.size + 4, e.size + 4, '#000000');
     drawPixelRect(e.x, e.y, e.size, e.size, e.slowTimer > 0 ? '#a8dadc' : e.color);
     const hpRatio = Math.max(0, e.hp / e.maxHp);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(e.x - 12, e.y - e.size, 24, 4);
-    ctx.fillStyle = '#06d6a0';
-    ctx.fillRect(e.x - 12, e.y - e.size, 24 * hpRatio, 4);
+    ctx.fillStyle = '#000000'; ctx.fillRect(e.x - 12, e.y - e.size, 24, 4);
+    ctx.fillStyle = '#06d6a0'; ctx.fillRect(e.x - 12, e.y - e.size, 24 * hpRatio, 4);
   });
 
   game.bullets.forEach(b => {
-    drawPixelRect(b.x, b.y, 8, 8, '#ffffff');
-    drawPixelRect(b.x, b.y, 5, 5, b.color);
+    drawPixelHex(b.x, b.y, 6, '#ffffff');
+    drawPixelHex(b.x, b.y, 4, b.color);
   });
 }
 
