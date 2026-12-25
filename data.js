@@ -94,6 +94,7 @@ function getSkillLv(id) { return meta.skills[id] || 0; }
 
 let game = {
   wave: 1, distance: 0, hp: 100, maxHp: 100, isWaveActive: false,
+  speedMult: 1,
   selectedSocket: 0, unlockedTowers: ['basic'], inventory: [],
   sockets: [], enemies: [], bullets: [], spawnQueue: [], spawnTimer: 0,
   waveDirAngle: 0, waveDirName: '上(北)'
