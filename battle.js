@@ -54,12 +54,33 @@ function startNextWave() {
   const count = 5 + game.wave * 2;
   const baseHp = Math.floor(12 * Math.pow(1.45, game.wave - 1));
   game.spawnQueue = [];
+
   for (let i = 0; i < count; i++) {
-    const isTank = (game.wave >= 2 && i === count - 1);
+    const isLast = (i === count - 1);
+    let sides = 3; // 最弱は三角形(3)
+    let hpMult = 1;
+    let speed = 0.9 + Math.min(0.6, game.wave * 0.04);
+    let size = 12;
+    let color = '#ef476f';
+
+    if (isLast && game.wave % 3 === 0) {
+      // 3ウェーブごとの大ボス：六角形(6)
+      sides = 6; hpMult = 6; speed = 0.35; size = 22; color = '#ffd166';
+    } else if (isLast && game.wave >= 2) {
+      // ウェーブ最後の強敵：五角形(5)
+      sides = 5; hpMult = 3.2; speed = 0.45; size = 18; color = '#f72585';
+    } else if (game.wave >= 3 && i % 3 === 0) {
+      // 中盤以降の中堅雑魚：四角形(4)
+      sides = 4; hpMult = 1.8; speed = 0.7; size = 14; color = '#ff9f1c';
+    }
+
     game.spawnQueue.push({
-      hp: isTank ? baseHp * 3 : baseHp, maxHp: isTank ? baseHp * 3 : baseHp,
-      speed: isTank ? 0.45 : 0.85 + Math.min(0.6, game.wave * 0.04),
-      size: isTank ? 18 : 12, color: isTank ? '#f72585' : '#ef476f'
+      sides: sides,
+      hp: Math.floor(baseHp * hpMult),
+      maxHp: Math.floor(baseHp * hpMult),
+      speed: speed,
+      size: size,
+      color: color
     });
   }
   game.spawnTimer = 0;
@@ -114,7 +135,8 @@ function updateBattle() {
       const angle = game.waveDirAngle !== null ? game.waveDirAngle + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
       game.enemies.push({
         x: 270 + Math.cos(angle) * 300, y: 270 + Math.sin(angle) * 300,
-        hp: data.hp, maxHp: data.maxHp, speed: data.speed, size: data.size, color: data.color, slowTimer: 0
+        sides: data.sides, hp: data.hp, maxHp: data.maxHp,
+        speed: data.speed, size: data.size, color: data.color, slowTimer: 0
       });
       game.spawnTimer = 35;
     }
@@ -127,7 +149,8 @@ function updateBattle() {
     if (e.slowTimer > 0) e.slowTimer--;
     e.x += (dx / dist) * spd; e.y += (dy / dist) * spd;
     if (dist < 28) {
-      game.hp -= 15; game.enemies.splice(i, 1); updateUI();
+      game.hp -= (e.sides >= 5 ? 25 : 15);
+      game.enemies.splice(i, 1); updateUI();
       if (game.hp <= 0) { game.isWaveActive = false; openSkillTree(true); return; }
     }
   }
