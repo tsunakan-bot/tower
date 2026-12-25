@@ -2,21 +2,25 @@ let selectedNodeId = 'root';
 let isGameOverMode = false;
 
 function openSkillTree(fromGameOver) {
+  initAudio();
   SFX.click();
   isGameOverMode = fromGameOver;
   const titleEl = document.getElementById('tree-modal-title');
   const closeBtn = document.getElementById('tree-close-btn');
+  const homeBtn = document.getElementById('tree-home-btn');
 
   if (fromGameOver) {
     const coinMult = 1 + getSkillLv('coin1') * 0.25;
     const earned = Math.floor((Math.floor(game.distance / 5) + game.wave * 10) * coinMult);
     meta.coins += earned;
     saveMeta();
-    titleEl.innerHTML = `<span class="red-text">GAME OVER!</span> 獲得コイン: +${earned}G`;
-    closeBtn.innerText = '↻ 新しい防衛を開始する';
+    titleEl.innerHTML = `<span class="red-text">GAME OVER!</span> 獲得: +${earned}G`;
+    closeBtn.innerText = '↻ 再出撃する';
+    homeBtn.style.display = 'block';
   } else {
     titleEl.innerText = '★ STARLIGHT SKILL TREE (5属性強化)';
     closeBtn.innerText = '閉じる';
+    homeBtn.style.display = 'none';
   }
 
   renderSkillTreeUI();
@@ -29,8 +33,18 @@ function closeSkillTree() {
     restartGame();
   } else {
     document.getElementById('tree-modal').style.display = 'none';
-    updateUI();
+    if (document.getElementById('home-screen').style.display === 'block') {
+      showHomeScreen();
+    } else {
+      updateUI();
+    }
   }
+}
+
+function goHomeFromTree() {
+  SFX.click();
+  document.getElementById('tree-modal').style.display = 'none';
+  showHomeScreen();
 }
 
 function isNodeUnlocked(node) {
@@ -47,7 +61,6 @@ function renderSkillTreeUI() {
   const tCtx = tCanvas.getContext('2d');
   tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
 
-  // 背景に薄い五芒星ガイド線を描画
   const outerIds = ['crit', 'blt', 'syn2', 'coin1', 'mult'];
   tCtx.strokeStyle = '#1e2235';
   tCtx.lineWidth = 2;
@@ -62,7 +75,6 @@ function renderSkillTreeUI() {
   tCtx.closePath();
   tCtx.stroke();
 
-  // 親子ノードの接続線
   SKILL_NODES.forEach(node => {
     if (node.parent) {
       const pNode = SKILL_NODES.find(n => n.id === node.parent);
