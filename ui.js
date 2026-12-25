@@ -1,28 +1,21 @@
 function buildTower(typeId) {
   if (game.selectedSocket === null) return;
+  SFX.build();
   const s = game.sockets[game.selectedSocket];
   s.towerType = typeId;
 
-  // すでにどこかで使われているブロックを把握
   const usedSet = new Set();
   game.sockets.forEach(sock => sock.slots.forEach(idx => { if (idx !== null) usedSet.add(idx); }));
-
-  // 未使用の「数字ブロック」を優先して探し、なければ未使用の任意のブロックを探す
   let freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx) && b.type === 'num');
-  if (freeIdx === -1) {
-    freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx));
-  }
-
-  // 空きブロックがあれば枠Aに自動セット
-  if (freeIdx !== -1) {
-    s.slots[0] = freeIdx;
-  }
+  if (freeIdx === -1) freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx));
+  if (freeIdx !== -1) s.slots[0] = freeIdx;
 
   updateUI();
 }
 
 function removeTower() {
   if (game.selectedSocket === null) return;
+  SFX.click();
   const s = game.sockets[game.selectedSocket];
   s.towerType = null; s.slots = [null, null, null];
   updateUI();
@@ -32,6 +25,7 @@ function equipBlock(invIdx) {
   if (game.selectedSocket === null) return;
   const s = game.sockets[game.selectedSocket];
   if (!s.towerType) return;
+  SFX.click();
   game.sockets.forEach(sock => {
     const found = sock.slots.indexOf(invIdx);
     if (found !== -1) sock.slots[found] = null;
@@ -44,6 +38,7 @@ function equipBlock(invIdx) {
 
 function unequipSlot(slotIdx) {
   if (game.selectedSocket === null) return;
+  SFX.click();
   game.sockets[game.selectedSocket].slots[slotIdx] = null;
   updateUI();
 }
@@ -64,13 +59,14 @@ function updateUI() {
     let html = '<p class="guide-text">設置する六角タワーを選択：</p><div class="tower-choice-list">';
     game.unlockedTowers.forEach(tId => {
       const t = TOWER_TYPES[tId];
-      html += `<div class="tower-card"><div><strong style="color:${t.color}">${t.name}</strong><br><small style="color:#adb5bd">${t.desc}</small></div><button class="pixel-btn green" onclick="buildTower('${tId}')">設置</button></div>`;
+      html += `<div class="tower-card"><div><strong style="color:${t.color}">${t.name}</strong><br><small style="color:#adb5bd">${t.desc}</small><br><small style="color:#06d6a0">${t.synergyDesc}</small></div><button class="pixel-btn green" onclick="buildTower('${tId}')">設置</button></div>`;
     });
     html += '</div>';
     inspector.innerHTML = html;
   } else {
     const t = TOWER_TYPES[s.towerType];
     const power = calcTowerPower(s);
+    const syn = getAdjacentSynergy(s.index);
     const slotHtml = s.slots.map((invIdx, i) => {
       const b = invIdx !== null ? game.inventory[invIdx] : null;
       return `<div class="f-slot ${b ? 'filled' : ''}" onclick="unequipSlot(${i})"><small>枠${['A', 'B', 'C'][i]}</small><span>${b ? b.name : '空'}</span></div>`;
@@ -80,8 +76,9 @@ function updateUI() {
         <strong style="color:${t.color};">⬡ ${t.name} (${t.formulaText})</strong>
         <button class="pixel-btn red" style="padding:3px 8px; font-size:0.75rem;" onclick="removeTower()">撤去</button>
       </div>
+      <div style="font-size:0.72rem; color:#06d6a0; margin-top:3px;">★隣接ボーナス: 威力×${syn.powerMult.toFixed(2)} / 速度×${syn.speedMult.toFixed(2)}</div>
       <div class="formula-slots">${slotHtml}</div>
-      <div class="power-display">出力パワー: ${power}</div>
+      <div class="power-display">最終出力パワー: ${power}</div>
     `;
   }
 
@@ -104,6 +101,7 @@ canvas.addEventListener('click', (e) => {
   const my = (e.clientY - rect.top) * scaleY;
   game.sockets.forEach(s => {
     if (Math.hypot(mx - s.x, my - s.y) <= 34) {
+      SFX.click();
       game.selectedSocket = s.index;
       updateUI();
     }
@@ -111,6 +109,7 @@ canvas.addEventListener('click', (e) => {
 });
 
 function showWaveReward() {
+  SFX.clear();
   const modal = document.getElementById('reward-modal');
   const list = document.getElementById('reward-list');
   const choices = [];
@@ -118,7 +117,7 @@ function showWaveReward() {
   if (lockedTowers.length > 0) {
     const tId = lockedTowers[Math.floor(Math.random() * lockedTowers.length)];
     const t = TOWER_TYPES[tId];
-    choices.push({ kind: 'tower', id: tId, title: `新タワー: ${t.name}`, desc: t.desc, color: t.color });
+    choices.push({ kind: 'tower', id: tId, title: `新タワー: ${t.name}`, desc: `${t.desc} / ${t.synergyDesc}`, color: t.color });
   }
   while (choices.length < 3) {
     const b = BLOCK_MASTER[Math.floor(Math.random() * BLOCK_MASTER.length)];
@@ -135,12 +134,13 @@ function showWaveReward() {
 }
 
 function selectReward(idx) {
+  SFX.build();
   const choice = window._currentRewards[idx];
   if (choice.kind === 'tower') game.unlockedTowers.push(choice.id);
   else game.inventory.push(choice.block);
   document.getElementById('reward-modal').style.display = 'none';
 
-  const regenLv = getSkillLv('regen');
-  if (regenLv > 0) game.hp = Math.min(game.maxHp, game.hp + regenLv * 15);
+  const coinLv = getSkillLv('coin1');
+  if (coinLv > 0) game.hp = Math.min(game.maxHp, game.hp + coinLv * 10);
   game.wave++; prepareNextWaveInfo(); updateUI();
 }
