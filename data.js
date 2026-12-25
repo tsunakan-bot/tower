@@ -29,6 +29,23 @@ const TOWER_TYPES = {
   }
 };
 
+const ENEMY_CODEX = [
+  { sides: 3, name: 'トライアングル (3角)', color: '#ef476f', desc: '最弱の偵察機。数で押し寄せる基本エネミー。' },
+  { sides: 4, name: 'スクエア (4角)', color: '#ff9f1c', desc: 'WAVE3から出現する装甲型。少しタフ。' },
+  { sides: 5, name: 'ペンタゴン (5角)', color: '#f72585', desc: 'ウェーブ終盤に現れる重戦車。コアへのダメージも大きい。' },
+  { sides: 6, name: 'ヘキサゴン・ロード (6角)', color: '#ffd166', desc: '3WAVEごとに襲来する六角形ボス。圧倒的HPを誇る。' }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'kill10', title: '初めての迎撃', desc: '累計10体の敵を撃破する', check: m => m.stats.totalKills >= 10 },
+  { id: 'kill100', title: 'ポリゴンスレイヤー', desc: '累計100体の敵を撃破する', check: m => m.stats.totalKills >= 100 },
+  { id: 'wave3', title: '六角ボス撃破', desc: 'WAVE 4に到達する', check: m => m.stats.bestWave >= 4 },
+  { id: 'wave10', title: '熟練の防衛司令', desc: 'WAVE 10に到達する', check: m => m.stats.bestWave >= 10 },
+  { id: 'pow100', title: '数式ブレイカー', desc: '単発出力パワー 100以上を達成', check: m => m.stats.maxPower >= 100 },
+  { id: 'pow1000', title: 'インフレの極み', desc: '単発出力パワー 1,000以上を達成', check: m => m.stats.maxPower >= 1000 },
+  { id: 'allTowers', title: '全兵器解放', desc: '4種類すべてのタワーを建設した', check: m => Object.keys(m.seenTowers).length >= 4 }
+];
+
 const BLOCK_MASTER = [
   { id: 'n2', name: '2', desc: '数値 2', type: 'num', val: 2 },
   { id: 'n3', name: '3', desc: '数値 3', type: 'num', val: 3 },
@@ -41,34 +58,38 @@ const BLOCK_MASTER = [
   { id: 'copy', name: '左コピー', desc: '左枠と同じ値', type: 'spec', spec: 'copy' }
 ];
 
-// 中心から5方向（星型）に伸びる種類別スキルツリー
 const SKILL_NODES = [
-  // 中心核
   { id: 'root', cat: '核', name: '★星核起動', desc: '全能力の起点。最大HP +20 / 全出力 +5%', x: 50, y: 50, maxLv: 5, baseCost: 10, parent: null },
-
-  // ① 上頂点（火力・攻撃特化）
   { id: 'atk1', cat: '攻撃', name: '火力増幅', desc: '全タワー出力 +15%', x: 50, y: 27, maxLv: 5, baseCost: 15, parent: 'root' },
   { id: 'crit', cat: '攻撃', name: '極限乗算', desc: '乗算・2乗系の威力 +25%', x: 50, y: 10, maxLv: 3, baseCost: 35, parent: 'atk1' },
-
-  // ② 右上頂点（連射・速度特化）
   { id: 'spd1', cat: '速度', name: '装填加速', desc: '攻撃間隔 -8%短縮', x: 74, y: 41, maxLv: 4, baseCost: 20, parent: 'root' },
   { id: 'blt', cat: '速度', name: '高速弾体', desc: '弾速アップ＆連射上限解放', x: 90, y: 34, maxLv: 3, baseCost: 35, parent: 'spd1' },
-
-  // ③ 右下頂点（隣接シナジー特化）
   { id: 'syn1', cat: '連携', name: '六角共鳴', desc: '隣接ボーナスの効果量 +30%', x: 66, y: 71, maxLv: 4, baseCost: 20, parent: 'root' },
   { id: 'syn2', cat: '連携', name: '同種共振', desc: '同じタワーを隣に置くと出力 +30%', x: 78, y: 88, maxLv: 3, baseCost: 40, parent: 'syn1' },
-
-  // ④ 左下頂点（装甲・経済特化）
   { id: 'hp1', cat: '防衛', name: '六角装甲', desc: 'コア最大HP +40', x: 34, y: 71, maxLv: 5, baseCost: 15, parent: 'root' },
   { id: 'coin1', cat: '防衛', name: '星屑採掘', desc: '獲得コイン +25% / WAVE回復+10', x: 22, y: 88, maxLv: 4, baseCost: 30, parent: 'hp1' },
-
-  // ⑤ 左上頂点（数式・ブロック特化）
   { id: 'blk1', cat: '数式', name: '初期数値+', desc: '初期ブロック数値 +1', x: 26, y: 41, maxLv: 5, baseCost: 20, parent: 'root' },
   { id: 'mult', cat: '数式', name: '初期倍率', desc: '初期デッキに[×2]を追加', x: 10, y: 34, maxLv: 2, baseCost: 45, parent: 'blk1' }
 ];
 
-let meta = JSON.parse(localStorage.getItem('hexFormulaMetaV2')) || { coins: 0, skills: {} };
-function saveMeta() { localStorage.setItem('hexFormulaMetaV2', JSON.stringify(meta)); }
+let defaultMeta = {
+  coins: 0,
+  skills: {},
+  stats: { bestWave: 1, bestDist: 0, totalKills: 0, maxPower: 0 },
+  seenEnemies: {},
+  seenTowers: { basic: true }
+};
+
+let saved = JSON.parse(localStorage.getItem('hexFormulaMetaV3')) || {};
+let meta = {
+  ...defaultMeta,
+  ...saved,
+  stats: { ...defaultMeta.stats, ...(saved.stats || {}) },
+  seenEnemies: { ...(saved.seenEnemies || {}) },
+  seenTowers: { ...defaultMeta.seenTowers, ...(saved.seenTowers || {}) }
+};
+
+function saveMeta() { localStorage.setItem('hexFormulaMetaV3', JSON.stringify(meta)); }
 function getSkillLv(id) { return meta.skills[id] || 0; }
 
 let game = {
