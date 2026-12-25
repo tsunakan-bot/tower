@@ -9,7 +9,6 @@ body {
   box-shadow: inset 0 0 0 3px #14141f, 3px 3px 0px #000000; padding: 10px;
 }
 
-/* ホーム画面スタイル */
 .home-screen {
   width: 100%; max-width: 520px; margin-top: 20px; text-align: center; padding: 20px 14px;
 }
@@ -32,7 +31,6 @@ body {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
 }
 
-/* 図鑑・実績リスト */
 .codex-list {
   max-height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; text-align: left;
 }
@@ -43,7 +41,6 @@ body {
 .codex-card.unlocked { border-color: #06d6a0; }
 .codex-card.locked { opacity: 0.5; }
 
-/* ゲーム本編スタイル */
 .top-bar {
   width: 100%; max-width: 600px; display: flex; flex-wrap: wrap;
   justify-content: space-between; align-items: center; gap: 6px;
@@ -99,28 +96,29 @@ body {
 .block-desc { font-size: 0.62rem; color: #cdb4db; margin-top: 2px; }
 .modal {
   display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background: rgba(0, 0, 0, 0.9); justify-content: center; align-items: center; z-index: 100; padding: 10px;
+  background: rgba(0, 0, 0, 0.9); justify-content: center; align-items: center; z-index: 100; padding: 8px;
 }
-.modal-box { width: 100%; max-width: 540px; text-align: center; max-height: 92vh; overflow-y: auto; }
-.modal-title { color: #ffd166; margin: 0 0 8px 0; font-size: 1.05rem; }
+.modal-box { width: 100%; max-width: 560px; text-align: center; max-height: 94vh; overflow-y: auto; }
+.modal-title { color: #ffd166; margin: 0 0 6px 0; font-size: 1.05rem; }
 .red-text { color: #ef476f; }
 .reward-grid { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 .reward-card { background: #2b2d42; border: 2px solid #4cc9f0; padding: 10px; }
+
 .tree-container {
-  position: relative; width: 100%; height: 340px; background: #10121c;
-  border: 2px solid #4a4e69; margin: 8px 0; overflow: hidden;
+  position: relative; width: 100%; height: 420px; background: #10121c;
+  border: 2px solid #4a4e69; margin: 6px 0; overflow: hidden;
 }
 #treeCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
 .tree-node {
   position: absolute; transform: translate(-50%, -50%);
-  width: 68px; height: 54px; background: #2b2d42; border: 2px solid #5c677d;
+  width: 58px; height: 44px; background: #2b2d42; border: 2px solid #5c677d;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 0.68rem; cursor: pointer; z-index: 2; padding: 2px;
+  font-size: 0.6rem; cursor: pointer; z-index: 2; padding: 1px; line-height: 1.15;
 }
 .tree-node.unlocked { border-color: #4cc9f0; background: #1d3557; }
 .tree-node.maxed { border-color: #ffd166; background: #3d341a; }
-.tree-node.locked { opacity: 0.45; }
-.tree-node.selected { box-shadow: 0 0 0 3px #06d6a0; }
+.tree-node.locked { opacity: 0.42; }
+.tree-node.selected { box-shadow: 0 0 0 3px #06d6a0; z-index: 3; }
 .node-detail-box {
   background: #181926; border: 2px solid #4cc9f0; padding: 8px;
   margin-bottom: 8px; min-height: 76px; display: flex; flex-direction: column; justify-content: center;
