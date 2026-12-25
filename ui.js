@@ -22,7 +22,6 @@ function handleBlockClick(invIdx) {
     return;
   }
 
-  // 合成モード中の処理
   SFX.click();
   if (game.mergeSelectIdx === null) {
     game.mergeSelectIdx = invIdx;
@@ -39,7 +38,6 @@ function handleBlockClick(invIdx) {
   const b1 = game.inventory[game.mergeSelectIdx];
   const b2 = game.inventory[invIdx];
 
-  // 同じ名前（同じ種類）のブロックなら合体進化！
   if (b1 && b2 && b1.name === b2.name) {
     SFX.upgrade();
     let mergedBlock = null;
@@ -55,7 +53,6 @@ function handleBlockClick(invIdx) {
       mergedBlock = { id: 'm_super', name: '×5', desc: '超合成倍率 5倍', type: 'mult', val: 5 };
     }
 
-    // 装備中のスロットを一旦リセットして2つ削除→1つ追加
     const hi = Math.max(game.mergeSelectIdx, invIdx);
     const lo = Math.min(game.mergeSelectIdx, invIdx);
     game.sockets.forEach(s => { s.slots = [null, null, null]; });
@@ -115,12 +112,11 @@ function unequipSlot(slotIdx) {
 
 function updateUI() {
   document.getElementById('ui-wave').innerText = game.wave;
-  document.getElementById('ui-dist').innerText = Math.floor(game.distance);
-  document.getElementById('ui-hp').innerText = Math.max(0, game.hp);
-  document.getElementById('ui-maxhp').innerText = game.maxHp;
-  document.getElementById('ui-coin').innerText = meta.coins;
+  document.getElementById('ui-dist').innerText = formatNum(game.distance);
+  document.getElementById('ui-hp').innerText = formatNum(Math.max(0, game.hp));
+  document.getElementById('ui-maxhp').innerText = formatNum(game.maxHp);
+  document.getElementById('ui-coin').innerText = formatNum(meta.coins);
 
-  // 陣形ボーナスバナー更新
   const form = getFormationBonus();
   const formEl = document.getElementById('formation-banner');
   if (formEl) {
@@ -158,7 +154,7 @@ function updateUI() {
       </div>
       <div style="font-size:0.72rem; color:#06d6a0; margin-top:3px;">★隣接: 威力×${syn.powerMult.toFixed(2)} / 速度×${syn.speedMult.toFixed(2)}</div>
       <div class="formula-slots">${slotHtml}</div>
-      <div class="power-display">最終出力パワー: ${power}</div>
+      <div class="power-display">最終出力パワー: ${formatNum(power)}</div>
     `;
   }
 
