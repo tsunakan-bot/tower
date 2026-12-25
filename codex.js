@@ -7,11 +7,11 @@ function showHomeScreen() {
   document.getElementById('tree-modal').style.display = 'none';
   document.getElementById('home-screen').style.display = 'block';
 
-  document.getElementById('home-coin').innerText = meta.coins;
+  document.getElementById('home-coin').innerText = formatNum(meta.coins);
   document.getElementById('home-best-wave').innerText = `WAVE ${meta.stats.bestWave}`;
-  document.getElementById('home-best-dist').innerText = Math.floor(meta.stats.bestDist);
-  document.getElementById('home-total-kills').innerText = meta.stats.totalKills;
-  document.getElementById('home-max-power').innerText = meta.stats.maxPower;
+  document.getElementById('home-best-dist').innerText = formatNum(meta.stats.bestDist);
+  document.getElementById('home-total-kills').innerText = formatNum(meta.stats.totalKills);
+  document.getElementById('home-max-power').innerText = formatNum(meta.stats.maxPower);
 }
 
 function startGameFromHome() {
@@ -61,7 +61,7 @@ function renderCodexUI() {
       return `
         <div class="codex-card ${seen ? 'unlocked' : 'locked'}">
           <div>
-            <strong style="color:${seen ? e.color : '#8d99ae'}">${seen ? e.name : `？？？ (${e.sides}角形)`}</strong>
+            <strong style="color:${seen ? e.color : '#8d99ae'}">${seen ? e.name : `？？？ (${e.sides}頂点)`}</strong>
             <div style="font-size:0.75rem; color:#ced4da; margin-top:3px;">${seen ? e.desc : 'まだ遭遇していないエネミー'}</div>
           </div>
           <div style="font-size:0.75rem; color:${seen ? '#06d6a0' : '#8d99ae'};">${seen ? '発見済' : '未発見'}</div>
