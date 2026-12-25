@@ -48,6 +48,7 @@ function prepareNextWaveInfo() {
 
 function startNextWave() {
   if (game.isWaveActive) return;
+  SFX.click();
   game.isWaveActive = true;
   document.getElementById('btn-wave').disabled = true;
   document.getElementById('wave-warning').innerText = `⚔ WAVE ${game.wave} 迎撃中！`;
@@ -57,33 +58,51 @@ function startNextWave() {
 
   for (let i = 0; i < count; i++) {
     const isLast = (i === count - 1);
-    let sides = 3; // 最弱は三角形(3)
-    let hpMult = 1;
-    let speed = 0.9 + Math.min(0.6, game.wave * 0.04);
-    let size = 12;
-    let color = '#ef476f';
+    let sides = 3, hpMult = 1, speed = 0.9 + Math.min(0.6, game.wave * 0.04), size = 12, color = '#ef476f';
 
     if (isLast && game.wave % 3 === 0) {
-      // 3ウェーブごとの大ボス：六角形(6)
       sides = 6; hpMult = 6; speed = 0.35; size = 22; color = '#ffd166';
     } else if (isLast && game.wave >= 2) {
-      // ウェーブ最後の強敵：五角形(5)
       sides = 5; hpMult = 3.2; speed = 0.45; size = 18; color = '#f72585';
     } else if (game.wave >= 3 && i % 3 === 0) {
-      // 中盤以降の中堅雑魚：四角形(4)
       sides = 4; hpMult = 1.8; speed = 0.7; size = 14; color = '#ff9f1c';
     }
 
     game.spawnQueue.push({
-      sides: sides,
-      hp: Math.floor(baseHp * hpMult),
-      maxHp: Math.floor(baseHp * hpMult),
-      speed: speed,
-      size: size,
-      color: color
+      sides, hp: Math.floor(baseHp * hpMult), maxHp: Math.floor(baseHp * hpMult),
+      speed, size, color
     });
   }
   game.spawnTimer = 0;
+}
+
+// 両隣のタワーによる隣接シナジー計算
+function getAdjacentSynergy(socketIdx) {
+  const self = game.sockets[socketIdx];
+  let powerMult = 1.0;
+  let speedMult = 1.0;
+  let rangeBonus = 0;
+  let hasLink = false;
+
+  if (!self || !self.towerType) return { powerMult, speedMult, rangeBonus, hasLink };
+
+  const synBoost = 1 + getSkillLv('syn1') * 0.3;
+  const sameBoost = getSkillLv('syn2') * 0.3;
+  const neighbors = [(socketIdx + 5) % 6, (socketIdx + 1) % 6];
+
+  neighbors.forEach(nIdx => {
+    const nb = game.sockets[nIdx];
+    if (!nb || !nb.towerType) return;
+    hasLink = true;
+
+    if (nb.towerType === 'basic') powerMult += 0.25 * synBoost;
+    if (nb.towerType === 'gatling') speedMult += 0.20 * synBoost;
+    if (nb.towerType === 'sniper') { powerMult += 0.20 * synBoost; rangeBonus += 25; }
+    if (nb.towerType === 'frost' && self.towerType === 'frost') powerMult += 0.50 * synBoost;
+    if (nb.towerType === self.towerType && sameBoost > 0) powerMult += sameBoost;
+  });
+
+  return { powerMult, speedMult, rangeBonus, hasLink };
 }
 
 function calcTowerPower(socket) {
@@ -100,19 +119,21 @@ function calcTowerPower(socket) {
   const a = vals[0] || 0, b = vals[1] || 0, c = vals[2];
   const bonusMult = 1 + getSkillLv('root') * 0.05 + getSkillLv('atk1') * 0.15;
   const critMult = 1 + getSkillLv('crit') * 0.25;
+  const syn = getAdjacentSynergy(socket.index);
 
+  let raw = 0;
   if (socket.towerType === 'sniper') {
     const mA = a || 1, mB = b || 1, mC = c === 'POW' ? (mA * mB) : (c || 1);
-    return Math.round(mA * mB * mC * bonusMult * critMult);
-  }
-  if (socket.towerType === 'gatling') {
+    raw = mA * mB * mC * bonusMult * critMult;
+  } else if (socket.towerType === 'gatling') {
     const sum = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0) + (typeof c === 'number' ? c : 1);
-    return Math.max(1, Math.round(sum * bonusMult));
+    raw = Math.max(1, sum * bonusMult);
+  } else {
+    const sumAB = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0);
+    if (c === 'POW') raw = Math.pow(sumAB, 2) * bonusMult * critMult;
+    else raw = sumAB * ((typeof c === 'number' && c > 0) ? c : 1) * bonusMult;
   }
-  const sumAB = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0);
-  if (c === 'POW') return Math.round(Math.pow(sumAB, 2) * bonusMult * critMult);
-  const multC = (typeof c === 'number' && c > 0) ? c : 1;
-  return Math.round(sumAB * multC * bonusMult);
+  return Math.round(raw * syn.powerMult);
 }
 
 function getSingleVal(socket, idx) {
@@ -149,30 +170,42 @@ function updateBattle() {
     if (e.slowTimer > 0) e.slowTimer--;
     e.x += (dx / dist) * spd; e.y += (dy / dist) * spd;
     if (dist < 28) {
+      SFX.damage();
       game.hp -= (e.sides >= 5 ? 25 : 15);
       game.enemies.splice(i, 1); updateUI();
       if (game.hp <= 0) { game.isWaveActive = false; openSkillTree(true); return; }
     }
   }
 
-  const spdMult = Math.max(0.5, 1 - getSkillLv('spd1') * 0.08);
+  const spdSkillMult = Math.max(0.5, 1 - getSkillLv('spd1') * 0.08);
+  const bulletSpd = 7 + getSkillLv('blt') * 2;
+
   game.sockets.forEach(s => {
     if (!s.towerType) return;
     const power = calcTowerPower(s);
     if (power <= 0) return;
     if (s.cooldown > 0) { s.cooldown--; return; }
+
     const t = TOWER_TYPES[s.towerType];
+    const syn = getAdjacentSynergy(s.index);
+    const maxRange = t.range + syn.rangeBonus;
+
     let target = null, minDist = Infinity;
     game.enemies.forEach(e => {
       const dFromTower = Math.hypot(e.x - s.x, e.y - s.y);
       const dFromCore = Math.hypot(e.x - 270, e.y - 270);
-      if (dFromTower <= t.range && dFromCore < minDist) { minDist = dFromCore; target = e; }
+      if (dFromTower <= maxRange && dFromCore < minDist) { minDist = dFromCore; target = e; }
     });
+
     if (target) {
+      SFX.shoot(s.towerType);
       const dmg = s.towerType === 'gatling' ? Math.max(1, Math.floor(power / 2)) : power;
-      const baseRate = s.towerType === 'gatling' ? Math.max(6, 55 - power * 2) : t.fireRate;
-      game.bullets.push({ x: s.x, y: s.y, tx: target.x, ty: target.y, target: target, dmg: dmg, color: t.color, isFrost: s.towerType === 'frost' });
-      s.cooldown = Math.max(4, Math.round(baseRate * spdMult));
+      const baseRate = s.towerType === 'gatling' ? Math.max(5, 55 - power * 2) : t.fireRate;
+      game.bullets.push({
+        x: s.x, y: s.y, tx: target.x, ty: target.y,
+        target: target, dmg: dmg, color: t.color, isFrost: s.towerType === 'frost', spd: bulletSpd
+      });
+      s.cooldown = Math.max(4, Math.round((baseRate * spdSkillMult) / syn.speedMult));
     }
   });
 
@@ -186,12 +219,15 @@ function updateBattle() {
         b.target.hp -= b.dmg;
         if (b.isFrost) b.target.slowTimer = 90;
         if (b.target.hp <= 0) {
+          SFX.kill();
           const idx = game.enemies.indexOf(b.target);
           if (idx !== -1) game.enemies.splice(idx, 1);
+        } else {
+          SFX.hit();
         }
       }
       game.bullets.splice(i, 1);
-    } else { b.x += (dx / dist) * 7; b.y += (dy / dist) * 7; }
+    } else { b.x += (dx / dist) * b.spd; b.y += (dy / dist) * b.spd; }
   }
 
   if (game.spawnQueue.length === 0 && game.enemies.length === 0) {
