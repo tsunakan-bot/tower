@@ -1,3 +1,14 @@
+function toggleGameSpeed() {
+  SFX.click();
+  game.speedMult = game.speedMult === 1 ? 2 : 1;
+  const btn = document.getElementById('btn-speed');
+  if (btn) {
+    btn.innerText = `⏩ ×${game.speedMult}`;
+    if (game.speedMult === 2) btn.classList.add('yellow');
+    else btn.classList.remove('yellow');
+  }
+}
+
 function initSockets() {
   game.sockets = [];
   const cx = 270, cy = 270, r = 92;
@@ -91,85 +102,20 @@ function startNextWave() {
   game.spawnTimer = 0;
 }
 
-function getAdjacentSynergy(socketIdx) {
-  const self = game.sockets[socketIdx];
-  let powerMult = 1.0, speedMult = 1.0, rangeBonus = 0, hasLink = false;
-  if (!self || !self.towerType) return { powerMult, speedMult, rangeBonus, hasLink };
-
-  const synBoost = 1 + getSkillLv('syn1') * 0.3;
-  const sameBoost = getSkillLv('syn2') * 0.3;
-  const neighbors = [(socketIdx + 5) % 6, (socketIdx + 1) % 6];
-
-  neighbors.forEach(nIdx => {
-    const nb = game.sockets[nIdx];
-    if (!nb || !nb.towerType) return;
-    hasLink = true;
-    if (nb.towerType === 'basic') powerMult += 0.25 * synBoost;
-    if (nb.towerType === 'gatling') speedMult += 0.20 * synBoost;
-    if (nb.towerType === 'sniper') { powerMult += 0.20 * synBoost; rangeBonus += 25; }
-    if (nb.towerType === 'frost' && self.towerType === 'frost') powerMult += 0.50 * synBoost;
-    if (nb.towerType === self.towerType && sameBoost > 0) powerMult += sameBoost;
-  });
-
-  return { powerMult, speedMult, rangeBonus, hasLink };
-}
-
-function calcTowerPower(socket) {
-  if (!socket.towerType) return 0;
-  meta.seenTowers[socket.towerType] = true; // タワー図鑑登録
-
-  const vals = socket.slots.map((invIdx, idx) => {
-    if (invIdx === null) return 0;
-    const b = game.inventory[invIdx];
-    if (!b) return 0;
-    if (b.type === 'num' || b.type === 'mult') return b.val;
-    if (b.spec === 'copy') return idx > 0 ? getSingleVal(socket, idx - 1) : 1;
-    if (b.spec === 'pow') return 'POW';
-    return 1;
-  });
-  const a = vals[0] || 0, b = vals[1] || 0, c = vals[2];
-  const bonusMult = 1 + getSkillLv('root') * 0.05 + getSkillLv('atk1') * 0.15;
-  const critMult = 1 + getSkillLv('crit') * 0.25;
-  const syn = getAdjacentSynergy(socket.index);
-
-  let raw = 0;
-  if (socket.towerType === 'sniper') {
-    const mA = a || 1, mB = b || 1, mC = c === 'POW' ? (mA * mB) : (c || 1);
-    raw = mA * mB * mC * bonusMult * critMult;
-  } else if (socket.towerType === 'gatling') {
-    const sum = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0) + (typeof c === 'number' ? c : 1);
-    raw = Math.max(1, sum * bonusMult);
-  } else {
-    const sumAB = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0);
-    if (c === 'POW') raw = Math.pow(sumAB, 2) * bonusMult * critMult;
-    else raw = sumAB * ((typeof c === 'number' && c > 0) ? c : 1) * bonusMult;
-  }
-  const finalPow = Math.round(raw * syn.powerMult);
-  if (finalPow > meta.stats.maxPower) {
-    meta.stats.maxPower = finalPow;
-  }
-  return finalPow;
-}
-
-function getSingleVal(socket, idx) {
-  const invIdx = socket.slots[idx];
-  if (invIdx === null) return 1;
-  const b = game.inventory[invIdx];
-  return (b && typeof b.val === 'number') ? b.val : 1;
-}
-
 function updateBattle() {
   if (!game.isWaveActive) return;
 
-  game.distance += 0.2;
+  const mult = game.speedMult;
+
+  game.distance += 0.2 * mult;
   if (game.distance > meta.stats.bestDist) meta.stats.bestDist = game.distance;
   document.getElementById('ui-dist').innerText = Math.floor(game.distance);
 
   if (game.spawnQueue.length > 0) {
-    game.spawnTimer--;
+    game.spawnTimer -= mult;
     if (game.spawnTimer <= 0) {
       const data = game.spawnQueue.shift();
-      meta.seenEnemies[data.sides] = true; // 敵図鑑登録
+      meta.seenEnemies[data.sides] = true;
       const angle = game.waveDirAngle !== null ? game.waveDirAngle + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
       game.enemies.push({
         x: 270 + Math.cos(angle) * 300, y: 270 + Math.sin(angle) * 300,
@@ -183,8 +129,8 @@ function updateBattle() {
   for (let i = game.enemies.length - 1; i >= 0; i--) {
     const e = game.enemies[i];
     const dx = 270 - e.x, dy = 270 - e.y, dist = Math.hypot(dx, dy);
-    const spd = e.slowTimer > 0 ? e.speed * 0.45 : e.speed;
-    if (e.slowTimer > 0) e.slowTimer--;
+    const spd = (e.slowTimer > 0 ? e.speed * 0.45 : e.speed) * mult;
+    if (e.slowTimer > 0) e.slowTimer -= mult;
     e.x += (dx / dist) * spd; e.y += (dy / dist) * spd;
     if (dist < 28) {
       SFX.damage();
