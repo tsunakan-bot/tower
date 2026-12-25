@@ -1,4 +1,4 @@
-const ONLINE_DB_URL = "https://firebaseio.com";
+const ONLINE_DB_URL = "https://tsunakan27-default-rtdb.firebaseio.com";
 
 let currentRankTab = 'wave'; // 'wave' | 'power' | 'kills'
 let cachedRankList = [];
