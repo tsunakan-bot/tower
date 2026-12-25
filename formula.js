@@ -1,4 +1,3 @@
-// 両隣のタワーによる隣接シナジー計算
 function getAdjacentSynergy(socketIdx) {
   const self = game.sockets[socketIdx];
   let powerMult = 1.0, speedMult = 1.0, rangeBonus = 0, hasLink = false;
@@ -19,6 +18,14 @@ function getAdjacentSynergy(socketIdx) {
     if (nb.towerType === self.towerType && sameBoost > 0) powerMult += sameBoost;
   });
 
+  const hexAllLv = getSkillLv('hexall');
+  if (hexAllLv > 0) {
+    const builtCount = game.sockets.filter(s => s.towerType !== null).length;
+    if (builtCount >= 3) {
+      powerMult += hexAllLv * 0.25;
+    }
+  }
+
   return { powerMult, speedMult, rangeBonus, hasLink };
 }
 
@@ -29,7 +36,6 @@ function getSingleVal(socket, idx) {
   return (b && typeof b.val === 'number') ? b.val : 1;
 }
 
-// タワーの数式出力パワー計算
 function calcTowerPower(socket) {
   if (!socket.towerType) return 0;
   meta.seenTowers[socket.towerType] = true;
@@ -46,6 +52,8 @@ function calcTowerPower(socket) {
 
   const a = vals[0] || 0, b = vals[1] || 0, c = vals[2];
   const bonusMult = 1 + getSkillLv('root') * 0.05 + getSkillLv('atk1') * 0.15;
+  const overMult = 1 + getSkillLv('over') * 0.20;
+  const infMult = 1 + getSkillLv('infinity') * 0.10;
   const critMult = 1 + getSkillLv('crit') * 0.25;
   const syn = getAdjacentSynergy(socket.index);
 
@@ -62,7 +70,7 @@ function calcTowerPower(socket) {
     else raw = sumAB * ((typeof c === 'number' && c > 0) ? c : 1) * bonusMult;
   }
 
-  const finalPow = Math.round(raw * syn.powerMult);
+  const finalPow = Math.round(raw * syn.powerMult * overMult * infMult);
   if (finalPow > meta.stats.maxPower) {
     meta.stats.maxPower = finalPow;
   }
