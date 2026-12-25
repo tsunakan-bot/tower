@@ -33,7 +33,7 @@ function restartGame() {
   game.isWaveActive = false; game.selectedSocket = 0;
   game.unlockedTowers = ['basic'];
   if (getSkillLv('unlock2') > 0) game.unlockedTowers.push('gatling');
-  game.enemies = []; game.bullets = [];
+  game.enemies = []; game.bullets = []; game.popups = []; game.shakeTimer = 0;
 
   const bonus = getSkillLv('blk1');
   game.inventory = [
@@ -49,10 +49,18 @@ function restartGame() {
 
 function prepareNextWaveInfo() {
   setBgmMode('prep');
-  if (game.wave > meta.stats.bestWave) {
-    meta.stats.bestWave = game.wave;
-    saveMeta();
+  if (game.mode === 'endless') {
+    if (game.wave > (meta.stats.bestEndlessWave || 1)) {
+      meta.stats.bestEndlessWave = game.wave;
+      saveMeta();
+    }
+  } else {
+    if (game.wave > meta.stats.bestWave) {
+      meta.stats.bestWave = game.wave;
+      saveMeta();
+    }
   }
+
   const dirs = [
     { name: '上(北)', angle: -Math.PI / 2 }, { name: '右(東)', angle: 0 },
     { name: '下(南)', angle: Math.PI / 2 }, { name: '左(西)', angle: Math.PI },
@@ -81,12 +89,13 @@ function startNextWave() {
     : `⚔ WAVE ${game.wave} 迎撃中！`;
 
   const count = 5 + game.wave * 2;
-  const baseHp = Math.floor(12 * Math.pow(1.48, game.wave - 1));
+  const growthRate = game.mode === 'endless' ? 1.62 : 1.48;
+  const baseHp = Math.floor(12 * Math.pow(growthRate, game.wave - 1));
   game.spawnQueue = [];
 
   for (let i = 0; i < count; i++) {
     const isLast = (i === count - 1);
-    let sides = 3, hpMult = 1, speed = 0.9 + Math.min(0.6, game.wave * 0.04), size = 12, color = '#ef476f';
+    let sides = 3, hpMult = 1, speed = 0.9 + Math.min(0.7, game.wave * 0.04), size = 12, color = '#ef476f';
 
     if (isLast && game.wave >= 18 && isBossWave) {
       sides = 20; hpMult = 24; speed = 0.25; size = 30; color = '#ff0054';
