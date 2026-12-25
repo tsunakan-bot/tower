@@ -1,6 +1,23 @@
 function buildTower(typeId) {
   if (game.selectedSocket === null) return;
-  game.sockets[game.selectedSocket].towerType = typeId;
+  const s = game.sockets[game.selectedSocket];
+  s.towerType = typeId;
+
+  // すでにどこかで使われているブロックを把握
+  const usedSet = new Set();
+  game.sockets.forEach(sock => sock.slots.forEach(idx => { if (idx !== null) usedSet.add(idx); }));
+
+  // 未使用の「数字ブロック」を優先して探し、なければ未使用の任意のブロックを探す
+  let freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx) && b.type === 'num');
+  if (freeIdx === -1) {
+    freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx));
+  }
+
+  // 空きブロックがあれば枠Aに自動セット
+  if (freeIdx !== -1) {
+    s.slots[0] = freeIdx;
+  }
+
   updateUI();
 }
 
