@@ -165,10 +165,11 @@ function updateBattle() {
       const rawDmg = e.sides >= 8 ? 35 : (e.sides >= 5 ? 25 : 15);
       game.hp -= Math.max(1, Math.round(rawDmg * dmgReduce));
       game.enemies.splice(i, 1); updateUI();
-      if (game.hp <= 0) {
+            if (game.hp <= 0) {
         game.isWaveActive = false;
         setBgmMode('prep');
         saveMeta();
+        submitOnlineScore(); // ハイスコアをランキングへ送信
         openSkillTree(true);
         return;
       }
