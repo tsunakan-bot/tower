@@ -33,7 +33,7 @@ function draw() {
   for (let i = 0; i < 6; i++) {
     const s1 = game.sockets[i];
     const s2 = game.sockets[(i + 1) % 6];
-    if (s1.towerType && s2.towerType) {
+    if (s1 && s2 && s1.towerType && s2.towerType) {
       ctx.strokeStyle = '#06d6a0';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -110,5 +110,5 @@ function mainLoop() {
   requestAnimationFrame(mainLoop);
 }
 
-restartGame();
+showHomeScreen();
 requestAnimationFrame(mainLoop);
