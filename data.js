@@ -30,17 +30,21 @@ const TOWER_TYPES = {
 };
 
 const ENEMY_CODEX = [
-  { sides: 3, name: 'トライアングル (3角)', color: '#ef476f', desc: '最弱の偵察機。数で押し寄せる基本エネミー。' },
-  { sides: 4, name: 'スクエア (4角)', color: '#ff9f1c', desc: 'WAVE3から出現する装甲型。少しタフ。' },
-  { sides: 5, name: 'ペンタゴン (5角)', color: '#f72585', desc: 'ウェーブ終盤に現れる重戦車。コアへのダメージも大きい。' },
-  { sides: 6, name: 'ヘキサゴン・ロード (6角)', color: '#ffd166', desc: '3WAVEごとに襲来する六角形ボス。圧倒的HPを誇る。' }
+  { sides: 3, name: 'トライアングル (3角)', color: '#ef476f', desc: '最弱の偵察機。群れで押し寄せる基本エネミー。' },
+  { sides: 4, name: 'スクエア (4角)', color: '#ff9f1c', desc: 'WAVE2から出現する標準機。少しタフな装甲を持つ。' },
+  { sides: 5, name: 'ペンタゴン (5角)', color: '#f72585', desc: 'WAVE終盤に現れる重戦車。コアへの衝撃が大きい。' },
+  { sides: 6, name: 'ヘキサゴン・ロード (6角)', color: '#ffd166', desc: '3WAVEごとに襲来する中ボス。高い耐久力を誇る。' },
+  { sides: 7, name: 'ヘプタ・ランナー (7角)', color: '#06d6a0', desc: 'WAVE4から混ざる高速特攻機。素早く懐に潜り込む。' },
+  { sides: 8, name: 'オクタ・フォート (8角)', color: '#b5179e', desc: 'WAVE5から出現する超重装甲要塞。非常に硬い。' },
+  { sides: 9, name: 'ノナ・リジェネ (9角)', color: '#4cc9f0', desc: 'WAVE7から出現。時間経過でHPを自己修復する厄介な敵。' },
+  { sides: 10, name: 'デカゴン・エンペラー (10角)', color: '#ffffff', desc: 'WAVE9以降に登場する超巨大皇帝。桁違いのHPを持つ。' }
 ];
 
 const ACHIEVEMENTS = [
   { id: 'kill10', title: '初めての迎撃', desc: '累計10体の敵を撃破する', check: m => m.stats.totalKills >= 10 },
   { id: 'kill100', title: 'ポリゴンスレイヤー', desc: '累計100体の敵を撃破する', check: m => m.stats.totalKills >= 100 },
   { id: 'wave3', title: '六角ボス撃破', desc: 'WAVE 4に到達する', check: m => m.stats.bestWave >= 4 },
-  { id: 'wave10', title: '熟練の防衛司令', desc: 'WAVE 10に到達する', check: m => m.stats.bestWave >= 10 },
+  { id: 'wave10', title: '皇帝討伐者', desc: 'WAVE 10に到達する', check: m => m.stats.bestWave >= 10 },
   { id: 'pow100', title: '数式ブレイカー', desc: '単発出力パワー 100以上を達成', check: m => m.stats.maxPower >= 100 },
   { id: 'pow1000', title: 'インフレの極み', desc: '単発出力パワー 1,000以上を達成', check: m => m.stats.maxPower >= 1000 },
   { id: 'allTowers', title: '全兵器解放', desc: '4種類すべてのタワーを建設した', check: m => Object.keys(m.seenTowers).length >= 4 }
@@ -60,16 +64,21 @@ const BLOCK_MASTER = [
 
 const SKILL_NODES = [
   { id: 'root', cat: '核', name: '★星核起動', desc: '全能力の起点。最大HP +20 / 全出力 +5%', x: 50, y: 50, maxLv: 5, baseCost: 10, parent: null },
-  { id: 'atk1', cat: '攻撃', name: '火力増幅', desc: '全タワー出力 +15%', x: 50, y: 27, maxLv: 5, baseCost: 15, parent: 'root' },
-  { id: 'crit', cat: '攻撃', name: '極限乗算', desc: '乗算・2乗系の威力 +25%', x: 50, y: 10, maxLv: 3, baseCost: 35, parent: 'atk1' },
-  { id: 'spd1', cat: '速度', name: '装填加速', desc: '攻撃間隔 -8%短縮', x: 74, y: 41, maxLv: 4, baseCost: 20, parent: 'root' },
-  { id: 'blt', cat: '速度', name: '高速弾体', desc: '弾速アップ＆連射上限解放', x: 90, y: 34, maxLv: 3, baseCost: 35, parent: 'spd1' },
-  { id: 'syn1', cat: '連携', name: '六角共鳴', desc: '隣接ボーナスの効果量 +30%', x: 66, y: 71, maxLv: 4, baseCost: 20, parent: 'root' },
-  { id: 'syn2', cat: '連携', name: '同種共振', desc: '同じタワーを隣に置くと出力 +30%', x: 78, y: 88, maxLv: 3, baseCost: 40, parent: 'syn1' },
-  { id: 'hp1', cat: '防衛', name: '六角装甲', desc: 'コア最大HP +40', x: 34, y: 71, maxLv: 5, baseCost: 15, parent: 'root' },
-  { id: 'coin1', cat: '防衛', name: '星屑採掘', desc: '獲得コイン +25% / WAVE回復+10', x: 22, y: 88, maxLv: 4, baseCost: 30, parent: 'hp1' },
-  { id: 'blk1', cat: '数式', name: '初期数値+', desc: '初期ブロック数値 +1', x: 26, y: 41, maxLv: 5, baseCost: 20, parent: 'root' },
-  { id: 'mult', cat: '数式', name: '初期倍率', desc: '初期デッキに[×2]を追加', x: 10, y: 34, maxLv: 2, baseCost: 45, parent: 'blk1' }
+  { id: 'atk1', cat: '攻撃', name: '火力増幅', desc: '全タワー出力 +15%', x: 50, y: 33, maxLv: 5, baseCost: 15, parent: 'root' },
+  { id: 'crit', cat: '攻撃', name: '極限乗算', desc: '乗算・2乗系の威力 +25%', x: 50, y: 19, maxLv: 4, baseCost: 30, parent: 'atk1' },
+  { id: 'over', cat: '攻撃', name: '限界突破', desc: '全タワーの最終出力をさらに +20%', x: 50, y: 7, maxLv: 3, baseCost: 60, parent: 'crit' },
+  { id: 'spd1', cat: '速度', name: '装填加速', desc: '攻撃間隔 -8%短縮', x: 67, y: 44, maxLv: 4, baseCost: 20, parent: 'root' },
+  { id: 'blt', cat: '速度', name: '高速弾体', desc: '弾速アップ＆連射上限解放', x: 81, y: 39, maxLv: 3, baseCost: 35, parent: 'spd1' },
+  { id: 'haste', cat: '速度', name: '光速装填', desc: '全タワーの攻撃速度さらに +15%', x: 93, y: 34, maxLv: 3, baseCost: 60, parent: 'blt' },
+  { id: 'syn1', cat: '連携', name: '六角共鳴', desc: '隣接ボーナスの効果量 +30%', x: 61, y: 65, maxLv: 4, baseCost: 20, parent: 'root' },
+  { id: 'syn2', cat: '連携', name: '同種共振', desc: '同じタワーを隣に置くと出力 +30%', x: 70, y: 78, maxLv: 3, baseCost: 35, parent: 'syn1' },
+  { id: 'hexall', cat: '連携', name: '六芒星陣', desc: 'タワーを3基以上設置で全出力 +25%', x: 79, y: 91, maxLv: 3, baseCost: 65, parent: 'syn2' },
+  { id: 'hp1', cat: '防衛', name: '六角装甲', desc: 'コア最大HP +40', x: 39, y: 65, maxLv: 5, baseCost: 15, parent: 'root' },
+  { id: 'coin1', cat: '防衛', name: '星屑採掘', desc: '獲得コイン +25% / WAVE回復+10', x: 30, y: 78, maxLv: 4, baseCost: 30, parent: 'hp1' },
+  { id: 'guard', cat: '防衛', name: '絶対障壁', desc: '敵がコアに接触した時のダメージ -20%', x: 21, y: 91, maxLv: 3, baseCost: 55, parent: 'coin1' },
+  { id: 'blk1', cat: '数式', name: '初期数値+', desc: '初期ブロック数値 +1', x: 33, y: 44, maxLv: 5, baseCost: 20, parent: 'root' },
+  { id: 'mult', cat: '数式', name: '初期倍率', desc: '初期デッキに[×2]を追加', x: 19, y: 39, maxLv: 2, baseCost: 40, parent: 'blk1' },
+  { id: 'unlock2', cat: '数式', name: '兵器廠拡張', desc: '最初から「連射ヘックス」が解放済み', x: 7, y: 34, maxLv: 1, baseCost: 75, parent: 'mult' }
 ];
 
 let defaultMeta = {
