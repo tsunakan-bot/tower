@@ -35,15 +35,19 @@ function restartGame() {
 }
 
 function prepareNextWaveInfo() {
+  setBgmMode('prep'); // 準備フェーズBGMへ切り替え
   const dirs = [
     { name: '上(北)', angle: -Math.PI / 2 }, { name: '右(東)', angle: 0 },
     { name: '下(南)', angle: Math.PI / 2 }, { name: '左(西)', angle: Math.PI },
     { name: '全方向包囲', angle: null }
   ];
-  const pick = game.wave % 3 === 0 ? dirs[4] : dirs[Math.floor(Math.random() * 4)];
+  const isBossWave = (game.wave % 3 === 0);
+  const pick = isBossWave ? dirs[4] : dirs[Math.floor(Math.random() * 4)];
   game.waveDirAngle = pick.angle; game.waveDirName = pick.name;
   document.getElementById('btn-wave').disabled = false;
-  document.getElementById('wave-warning').innerText = `⚠ 次WAVE予告: 【${game.waveDirName}】から接近！`;
+  document.getElementById('wave-warning').innerText = isBossWave
+    ? `🚨 BOSS WAVE予告: 【六角ボス＆全方向包囲】が接近！`
+    : `⚠ 次WAVE予告: 【${game.waveDirName}】から接近！`;
 }
 
 function startNextWave() {
@@ -51,7 +55,15 @@ function startNextWave() {
   SFX.click();
   game.isWaveActive = true;
   document.getElementById('btn-wave').disabled = true;
-  document.getElementById('wave-warning').innerText = `⚔ WAVE ${game.wave} 迎撃中！`;
+
+  const isBossWave = (game.wave % 3 === 0);
+  // ボスウェーブならボス戦BGM、それ以外は通常バトルBGMへ切り替え
+  setBgmMode(isBossWave ? 'boss' : 'battle');
+
+  document.getElementById('wave-warning').innerText = isBossWave
+    ? `🔥 BOSS WAVE ${game.wave} 決戦中！`
+    : `⚔ WAVE ${game.wave} 迎撃中！`;
+
   const count = 5 + game.wave * 2;
   const baseHp = Math.floor(12 * Math.pow(1.45, game.wave - 1));
   game.spawnQueue = [];
@@ -60,7 +72,7 @@ function startNextWave() {
     const isLast = (i === count - 1);
     let sides = 3, hpMult = 1, speed = 0.9 + Math.min(0.6, game.wave * 0.04), size = 12, color = '#ef476f';
 
-    if (isLast && game.wave % 3 === 0) {
+    if (isLast && isBossWave) {
       sides = 6; hpMult = 6; speed = 0.35; size = 22; color = '#ffd166';
     } else if (isLast && game.wave >= 2) {
       sides = 5; hpMult = 3.2; speed = 0.45; size = 18; color = '#f72585';
@@ -76,14 +88,9 @@ function startNextWave() {
   game.spawnTimer = 0;
 }
 
-// 両隣のタワーによる隣接シナジー計算
 function getAdjacentSynergy(socketIdx) {
   const self = game.sockets[socketIdx];
-  let powerMult = 1.0;
-  let speedMult = 1.0;
-  let rangeBonus = 0;
-  let hasLink = false;
-
+  let powerMult = 1.0, speedMult = 1.0, rangeBonus = 0, hasLink = false;
   if (!self || !self.towerType) return { powerMult, speedMult, rangeBonus, hasLink };
 
   const synBoost = 1 + getSkillLv('syn1') * 0.3;
@@ -94,7 +101,6 @@ function getAdjacentSynergy(socketIdx) {
     const nb = game.sockets[nIdx];
     if (!nb || !nb.towerType) return;
     hasLink = true;
-
     if (nb.towerType === 'basic') powerMult += 0.25 * synBoost;
     if (nb.towerType === 'gatling') speedMult += 0.20 * synBoost;
     if (nb.towerType === 'sniper') { powerMult += 0.20 * synBoost; rangeBonus += 25; }
@@ -173,7 +179,12 @@ function updateBattle() {
       SFX.damage();
       game.hp -= (e.sides >= 5 ? 25 : 15);
       game.enemies.splice(i, 1); updateUI();
-      if (game.hp <= 0) { game.isWaveActive = false; openSkillTree(true); return; }
+      if (game.hp <= 0) {
+        game.isWaveActive = false;
+        setBgmMode('prep');
+        openSkillTree(true);
+        return;
+      }
     }
   }
 
@@ -231,6 +242,9 @@ function updateBattle() {
   }
 
   if (game.spawnQueue.length === 0 && game.enemies.length === 0) {
-    game.isWaveActive = false; showWaveReward();
+    game.isWaveActive = false;
+    setBgmMode('prep'); // クリア時に準備BGMへ戻す
+    showWaveReward();
   }
 }
+
