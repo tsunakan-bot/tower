@@ -96,13 +96,18 @@
     </div>
   </div>
 
-  <!-- オンラインリーダーボードモーダル -->
+  <!-- オンラインリーダーボードモーダル（3部門タブ対応） -->
   <div id="rank-modal" class="modal">
     <div class="modal-box pixel-box">
       <h2 class="modal-title">🏆 ONLINE LEADERBOARD</h2>
       <div style="display:flex; gap:6px; margin-bottom:8px;">
         <input type="text" id="player-name-input" maxlength="12" placeholder="プレイヤー名" style="flex:1; background:#14141f; color:#fff; border:2px solid #4cc9f0; padding:6px; font-family:inherit;">
         <button class="pixel-btn green" onclick="savePlayerNameAndSync()">名前保存＆送信</button>
+      </div>
+      <div style="display:flex; gap:5px; margin-bottom:8px;">
+        <button id="rtab-wave" class="pixel-btn green" style="flex:1; font-size:0.75rem;" onclick="switchRankTab('wave')">🌊 到達WAVE</button>
+        <button id="rtab-power" class="pixel-btn" style="flex:1; font-size:0.75rem;" onclick="switchRankTab('power')">⚡ 最大出力</button>
+        <button id="rtab-kills" class="pixel-btn" style="flex:1; font-size:0.75rem;" onclick="switchRankTab('kills')">👾 累計撃破</button>
       </div>
       <div id="rank-status" style="font-size:0.75rem; color:#06d6a0; margin-bottom:6px;"></div>
       <div id="rank-list" class="codex-list"></div>
