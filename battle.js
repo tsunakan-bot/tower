@@ -1,60 +1,49 @@
 function initSockets() {
   game.sockets = [];
-  const cx = 270, cy = 270, r = 85;
+  const cx = 270, cy = 270, r = 92;
   const dirLabels = ['右上', '右下', '下', '左下', '左上', '上'];
   for (let i = 0; i < 6; i++) {
     const angle = (Math.PI / 3) * i - Math.PI / 6;
     game.sockets.push({
-      index: i,
-      label: dirLabels[i],
+      index: i, label: dirLabels[i],
       x: Math.round(cx + Math.cos(angle) * r),
       y: Math.round(cy + Math.sin(angle) * r),
-      towerType: null,
-      slots: [null, null, null],
-      cooldown: 0
+      towerType: null, slots: [null, null, null], cooldown: 0
     });
   }
 }
 
 function restartGame() {
-  document.getElementById('gameover-modal').style.display = 'none';
-  game.wave = 1;
-  game.distance = 0;
-  game.maxHp = 100 + meta.hpLv * 30;
+  document.getElementById('tree-modal').style.display = 'none';
+  isGameOverMode = false;
+  game.wave = 1; game.distance = 0;
+  game.maxHp = 100 + getSkillLv('root') * 20 + getSkillLv('hp1') * 40;
   game.hp = game.maxHp;
-  game.isWaveActive = false;
-  game.selectedSocket = 0;
-  game.unlockedTowers = ['basic'];
-  game.enemies = [];
-  game.bullets = [];
+  game.isWaveActive = false; game.selectedSocket = 0;
+  game.unlockedTowers = ['basic']; game.enemies = []; game.bullets = [];
 
-  const bonus = meta.blockLv;
+  const bonus = getSkillLv('blk1');
   game.inventory = [
     { ...BLOCK_MASTER[0], val: 2 + bonus, name: `${2 + bonus}`, desc: `数値 ${2 + bonus}` },
     { ...BLOCK_MASTER[1], val: 3 + bonus, name: `${3 + bonus}`, desc: `数値 ${3 + bonus}` },
     { ...BLOCK_MASTER[5] }
   ];
-
-  initSockets();
-  prepareNextWaveInfo();
-  updateUI();
+  for (let i = 0; i < getSkillLv('mult'); i++) {
+    game.inventory.push({ ...BLOCK_MASTER[5] });
+  }
+  initSockets(); prepareNextWaveInfo(); updateUI();
 }
 
 function prepareNextWaveInfo() {
   const dirs = [
-    { name: '上(北)方向', angle: -Math.PI / 2 },
-    { name: '右(東)方向', angle: 0 },
-    { name: '下(南)方向', angle: Math.PI / 2 },
-    { name: '左(西)方向', angle: Math.PI },
+    { name: '上(北)', angle: -Math.PI / 2 }, { name: '右(東)', angle: 0 },
+    { name: '下(南)', angle: Math.PI / 2 }, { name: '左(西)', angle: Math.PI },
     { name: '全方向包囲', angle: null }
   ];
   const pick = game.wave % 3 === 0 ? dirs[4] : dirs[Math.floor(Math.random() * 4)];
-  game.waveDirAngle = pick.angle;
-  game.waveDirName = pick.name;
-
+  game.waveDirAngle = pick.angle; game.waveDirName = pick.name;
   document.getElementById('btn-wave').disabled = false;
-  document.getElementById('wave-warning').innerText =
-    `⚠ 次WAVE予告: 【${game.waveDirName}】から敵が接近！台座にタワーを配置しよう`;
+  document.getElementById('wave-warning').innerText = `⚠ 次WAVE予告: 【${game.waveDirName}】から接近！`;
 }
 
 function startNextWave() {
@@ -62,19 +51,15 @@ function startNextWave() {
   game.isWaveActive = true;
   document.getElementById('btn-wave').disabled = true;
   document.getElementById('wave-warning').innerText = `⚔ WAVE ${game.wave} 迎撃中！`;
-
   const count = 5 + game.wave * 2;
   const baseHp = Math.floor(12 * Math.pow(1.45, game.wave - 1));
   game.spawnQueue = [];
-
   for (let i = 0; i < count; i++) {
     const isTank = (game.wave >= 2 && i === count - 1);
     game.spawnQueue.push({
-      hp: isTank ? baseHp * 3 : baseHp,
-      maxHp: isTank ? baseHp * 3 : baseHp,
+      hp: isTank ? baseHp * 3 : baseHp, maxHp: isTank ? baseHp * 3 : baseHp,
       speed: isTank ? 0.45 : 0.85 + Math.min(0.6, game.wave * 0.04),
-      size: isTank ? 18 : 12,
-      color: isTank ? '#f72585' : '#ef476f'
+      size: isTank ? 18 : 12, color: isTank ? '#f72585' : '#ef476f'
     });
   }
   game.spawnTimer = 0;
@@ -91,23 +76,20 @@ function calcTowerPower(socket) {
     if (b.spec === 'pow') return 'POW';
     return 1;
   });
-
-  const a = vals[0] || 0;
-  const b = vals[1] || 0;
-  const c = vals[2];
-  const bonusMult = 1 + meta.atkLv * 0.2;
+  const a = vals[0] || 0, b = vals[1] || 0, c = vals[2];
+  const bonusMult = 1 + getSkillLv('root') * 0.05 + getSkillLv('atk1') * 0.15;
+  const critMult = 1 + getSkillLv('crit') * 0.25;
 
   if (socket.towerType === 'sniper') {
-    const mA = a || 1, mB = b || 1;
-    const mC = c === 'POW' ? (mA * mB) : (c || 1);
-    return Math.round(mA * mB * mC * bonusMult);
+    const mA = a || 1, mB = b || 1, mC = c === 'POW' ? (mA * mB) : (c || 1);
+    return Math.round(mA * mB * mC * bonusMult * critMult);
   }
   if (socket.towerType === 'gatling') {
     const sum = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0) + (typeof c === 'number' ? c : 1);
     return Math.max(1, Math.round(sum * bonusMult));
   }
   const sumAB = (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0);
-  if (c === 'POW') return Math.round(Math.pow(sumAB, 2) * bonusMult);
+  if (c === 'POW') return Math.round(Math.pow(sumAB, 2) * bonusMult * critMult);
   const multC = (typeof c === 'number' && c > 0) ? c : 1;
   return Math.round(sumAB * multC * bonusMult);
 }
@@ -129,14 +111,10 @@ function updateBattle() {
     game.spawnTimer--;
     if (game.spawnTimer <= 0) {
       const data = game.spawnQueue.shift();
-      const angle = game.waveDirAngle !== null
-        ? game.waveDirAngle + (Math.random() - 0.5) * 0.8
-        : Math.random() * Math.PI * 2;
+      const angle = game.waveDirAngle !== null ? game.waveDirAngle + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
       game.enemies.push({
-        x: 270 + Math.cos(angle) * 300,
-        y: 270 + Math.sin(angle) * 300,
-        hp: data.hp, maxHp: data.maxHp,
-        speed: data.speed, size: data.size, color: data.color, slowTimer: 0
+        x: 270 + Math.cos(angle) * 300, y: 270 + Math.sin(angle) * 300,
+        hp: data.hp, maxHp: data.maxHp, speed: data.speed, size: data.size, color: data.color, slowTimer: 0
       });
       game.spawnTimer = 35;
     }
@@ -144,47 +122,34 @@ function updateBattle() {
 
   for (let i = game.enemies.length - 1; i >= 0; i--) {
     const e = game.enemies[i];
-    const dx = 270 - e.x, dy = 270 - e.y;
-    const dist = Math.hypot(dx, dy);
+    const dx = 270 - e.x, dy = 270 - e.y, dist = Math.hypot(dx, dy);
     const spd = e.slowTimer > 0 ? e.speed * 0.45 : e.speed;
     if (e.slowTimer > 0) e.slowTimer--;
-
-    e.x += (dx / dist) * spd;
-    e.y += (dy / dist) * spd;
-
-    if (dist < 26) {
-      game.hp -= 15;
-      game.enemies.splice(i, 1);
-      updateUI();
-      if (game.hp <= 0) { triggerGameOver(); return; }
+    e.x += (dx / dist) * spd; e.y += (dy / dist) * spd;
+    if (dist < 28) {
+      game.hp -= 15; game.enemies.splice(i, 1); updateUI();
+      if (game.hp <= 0) { game.isWaveActive = false; openSkillTree(true); return; }
     }
   }
 
+  const spdMult = Math.max(0.5, 1 - getSkillLv('spd1') * 0.08);
   game.sockets.forEach(s => {
     if (!s.towerType) return;
     const power = calcTowerPower(s);
     if (power <= 0) return;
     if (s.cooldown > 0) { s.cooldown--; return; }
-
     const t = TOWER_TYPES[s.towerType];
     let target = null, minDist = Infinity;
     game.enemies.forEach(e => {
       const dFromTower = Math.hypot(e.x - s.x, e.y - s.y);
       const dFromCore = Math.hypot(e.x - 270, e.y - 270);
-      if (dFromTower <= t.range && dFromCore < minDist) {
-        minDist = dFromCore;
-        target = e;
-      }
+      if (dFromTower <= t.range && dFromCore < minDist) { minDist = dFromCore; target = e; }
     });
-
     if (target) {
       const dmg = s.towerType === 'gatling' ? Math.max(1, Math.floor(power / 2)) : power;
-      const rate = s.towerType === 'gatling' ? Math.max(6, 55 - power * 2) : t.fireRate;
-      game.bullets.push({
-        x: s.x, y: s.y, tx: target.x, ty: target.y,
-        target: target, dmg: dmg, color: t.color, isFrost: s.towerType === 'frost'
-      });
-      s.cooldown = rate;
+      const baseRate = s.towerType === 'gatling' ? Math.max(6, 55 - power * 2) : t.fireRate;
+      game.bullets.push({ x: s.x, y: s.y, tx: target.x, ty: target.y, target: target, dmg: dmg, color: t.color, isFrost: s.towerType === 'frost' });
+      s.cooldown = Math.max(4, Math.round(baseRate * spdMult));
     }
   });
 
@@ -192,9 +157,7 @@ function updateBattle() {
     const b = game.bullets[i];
     const tx = b.target && b.target.hp > 0 ? b.target.x : b.tx;
     const ty = b.target && b.target.hp > 0 ? b.target.y : b.ty;
-    const dx = tx - b.x, dy = ty - b.y;
-    const dist = Math.hypot(dx, dy);
-
+    const dx = tx - b.x, dy = ty - b.y, dist = Math.hypot(dx, dy);
     if (dist < 10) {
       if (b.target && b.target.hp > 0) {
         b.target.hp -= b.dmg;
@@ -205,14 +168,10 @@ function updateBattle() {
         }
       }
       game.bullets.splice(i, 1);
-    } else {
-      b.x += (dx / dist) * 7;
-      b.y += (dy / dist) * 7;
-    }
+    } else { b.x += (dx / dist) * 7; b.y += (dy / dist) * 7; }
   }
 
   if (game.spawnQueue.length === 0 && game.enemies.length === 0) {
-    game.isWaveActive = false;
-    showWaveReward();
+    game.isWaveActive = false; showWaveReward();
   }
 }
