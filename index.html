@@ -2,40 +2,39 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HEX FORMULA TD - ドット絵数式防衛</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HEX FORMULA TD - 六角形数式防衛</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <header class="top-bar pixel-box">
     <div class="stat">WAVE: <span id="ui-wave">1</span></div>
-    <div class="stat">DISTANCE: <span id="ui-dist">0</span>m</div>
-    <div class="stat">CORE HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
+    <div class="stat">DIST: <span id="ui-dist">0</span>m</div>
+    <div class="stat">HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
     <div class="stat coin">COIN: <span id="ui-coin">0</span>G</div>
-    <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ WAVE開始</button>
+    <div style="display:flex; gap:6px;">
+      <button class="pixel-btn yellow" onclick="openSkillTree(false)">🌳 ツリー</button>
+      <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ 開始</button>
+    </div>
   </header>
 
   <main class="main-layout">
     <section class="canvas-wrapper pixel-box">
-      <div id="wave-warning" class="warning-banner">⚠ 準備フェーズ：台座をクリックしてタワーを配置しよう</div>
+      <div id="wave-warning" class="warning-banner">⚠ 準備フェーズ：六角形台座をタップしてタワー配置</div>
       <canvas id="gameCanvas" width="540" height="540"></canvas>
-      <div class="canvas-hint">※ 中心のコア周りの「＋」またはタワーをクリックして選択</div>
+      <div class="canvas-hint">※ コア周りの六角形をタップして選択</div>
     </section>
 
-    <aside class="control-panel">
-      <div class="panel-section pixel-box" id="slot-inspector">
-        <h2 class="panel-title">📍 選択スロット: <span id="sel-slot-name">未選択</span></h2>
-        <div id="inspector-content">
-          <p class="guide-text">左の画面から6つの台座のどれかをクリックしてください。</p>
-        </div>
-      </div>
+    <section class="pixel-box">
+      <h2 class="panel-title">📍 選択スロット: <span id="sel-slot-name">未選択</span></h2>
+      <div id="inspector-content"></div>
+    </section>
 
-      <div class="panel-section pixel-box">
-        <h2 class="panel-title">📦 所持数式ブロック (クリックでセット)</h2>
-        <div id="block-inventory" class="block-grid"></div>
-      </div>
-    </aside>
+    <section class="pixel-box">
+      <h2 class="panel-title">📦 所持数式ブロック (タップでセット)</h2>
+      <div id="block-inventory" class="block-grid"></div>
+    </section>
   </main>
 
   <div id="reward-modal" class="modal">
@@ -45,18 +44,22 @@
     </div>
   </div>
 
-  <div id="gameover-modal" class="modal">
+  <div id="tree-modal" class="modal">
     <div class="modal-box pixel-box">
-      <h2 class="modal-title red-text">GAME OVER - コアが破壊された！</h2>
-      <p id="result-summary">到達距離: 0m / 獲得コイン: 0G</p>
-      <hr class="pixel-hr">
-      <h3 class="sub-title">🌳 スキルツリー (所持コイン: <span id="tree-coin">0</span>G)</h3>
-      <div id="skill-tree-list" class="skill-grid"></div>
-      <button class="pixel-btn green big-btn" onclick="restartGame()">↻ 新しい防衛を開始する</button>
+      <h2 id="tree-modal-title" class="modal-title">🌳 HEX SKILL TREE</h2>
+      <div style="font-size:0.85rem; color:#ffd166; font-weight:bold;">所持コイン: <span id="tree-coin">0</span>G</div>
+      <div class="tree-container" id="tree-container">
+        <canvas id="treeCanvas" width="500" height="340"></canvas>
+      </div>
+      <div class="node-detail-box" id="node-detail">
+        <span style="color:#8d99ae; font-size:0.8rem;">ツリーのノードをタップして詳細表示</span>
+      </div>
+      <button id="tree-close-btn" class="pixel-btn green big-btn" onclick="closeSkillTree()">防衛に戻る</button>
     </div>
   </div>
 
   <script src="data.js"></script>
+  <script src="tree.js"></script>
   <script src="ui.js"></script>
   <script src="battle.js"></script>
   <script src="render.js"></script>
