@@ -15,11 +15,15 @@
 
     <div class="home-stats-box">
       <div>所持コイン: <span id="home-coin" style="color:#ffd166;">0</span>G</div>
-      <div>最高到達: <span id="home-best-wave">WAVE 1</span> (<span id="home-best-dist">0</span>m)</div>
+      <div>通常最高: <span id="home-best-wave">WAVE 1</span> (<span id="home-best-dist">0</span>m)</div>
+      <div>∞エンドレス最高: <span id="home-best-endless" style="color:#f72585;">WAVE 1</span></div>
       <div>累計撃破: <span id="home-total-kills">0</span>体 / 最大出力: <span id="home-max-power">0</span></div>
     </div>
 
-    <button class="pixel-btn green big-btn home-play-btn" onclick="startGameFromHome()">▶ 防衛戦に出撃する</button>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+      <button class="pixel-btn green big-btn" style="padding:12px; font-size:1rem;" onclick="startGameFromHome('normal')">▶ 通常防衛戦に出撃 (WAVE 20制覇)</button>
+      <button class="pixel-btn red big-btn" style="padding:10px; font-size:0.95rem;" onclick="startGameFromHome('endless')">∞ エンドレスモードに出撃 (無限深層)</button>
+    </div>
 
     <div class="home-menu-grid" style="grid-template-columns: repeat(2, 1fr);">
       <button class="pixel-btn yellow" onclick="openSkillTree(false)">★ スキルツリー</button>
@@ -32,15 +36,16 @@
   <!-- ゲーム本編画面 -->
   <div id="game-screen" style="display:none; width:100%; flex-direction:column; align-items:center;">
     <header class="top-bar pixel-box">
-      <div class="stat">WAVE: <span id="ui-wave">1</span></div>
-      <div class="stat">DIST: <span id="ui-dist">0</span>m</div>
-      <div class="stat">HP: <span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
-      <div class="stat coin">COIN: <span id="ui-coin">0</span>G</div>
-      <div style="display:flex; gap:4px;">
-        <button id="btn-speed" class="pixel-btn" onclick="toggleGameSpeed()">⏩ ×1</button>
-        <button class="pixel-btn" onclick="returnToHome()">🏠</button>
-        <button class="pixel-btn" onclick="openSoundModal()">⚙</button>
-        <button id="btn-wave" class="pixel-btn green" onclick="startNextWave()">▶ 開始</button>
+      <div class="stat"><span id="ui-mode-tag" style="color:#06d6a0;">[通常]</span> W:<span id="ui-wave">1</span></div>
+      <div class="stat">DIST:<span id="ui-dist">0</span>m</div>
+      <div class="stat">HP:<span id="ui-hp">100</span>/<span id="ui-maxhp">100</span></div>
+      <div class="stat coin">COIN:<span id="ui-coin">0</span>G</div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button id="btn-auto" class="pixel-btn" style="padding:4px 7px; font-size:0.75rem;" onclick="toggleAutoWave()">🔄 オート:OFF</button>
+        <button id="btn-speed" class="pixel-btn" style="padding:4px 7px; font-size:0.75rem;" onclick="toggleGameSpeed()">⏩ ×1</button>
+        <button class="pixel-btn" style="padding:4px 7px; font-size:0.75rem;" onclick="returnToHome()">🏠</button>
+        <button class="pixel-btn" style="padding:4px 7px; font-size:0.75rem;" onclick="openSoundModal()">⚙</button>
+        <button id="btn-wave" class="pixel-btn green" style="padding:4px 8px; font-size:0.75rem;" onclick="startNextWave()">▶ 開始</button>
       </div>
     </header>
 
@@ -96,7 +101,7 @@
     </div>
   </div>
 
-  <!-- オンラインリーダーボードモーダル（3部門タブ対応） -->
+  <!-- オンラインリーダーボードモーダル -->
   <div id="rank-modal" class="modal">
     <div class="modal-box pixel-box">
       <h2 class="modal-title">🏆 ONLINE LEADERBOARD</h2>
@@ -104,10 +109,11 @@
         <input type="text" id="player-name-input" maxlength="12" placeholder="プレイヤー名" style="flex:1; background:#14141f; color:#fff; border:2px solid #4cc9f0; padding:6px; font-family:inherit;">
         <button class="pixel-btn green" onclick="savePlayerNameAndSync()">名前保存＆送信</button>
       </div>
-      <div style="display:flex; gap:5px; margin-bottom:8px;">
-        <button id="rtab-wave" class="pixel-btn green" style="flex:1; font-size:0.75rem;" onclick="switchRankTab('wave')">🌊 到達WAVE</button>
-        <button id="rtab-power" class="pixel-btn" style="flex:1; font-size:0.75rem;" onclick="switchRankTab('power')">⚡ 最大出力</button>
-        <button id="rtab-kills" class="pixel-btn" style="flex:1; font-size:0.75rem;" onclick="switchRankTab('kills')">👾 累計撃破</button>
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <button id="rtab-wave" class="pixel-btn green" style="flex:1; font-size:0.7rem; padding:5px 2px;" onclick="switchRankTab('wave')">🌊 通常WAVE</button>
+        <button id="rtab-endless" class="pixel-btn" style="flex:1; font-size:0.7rem; padding:5px 2px;" onclick="switchRankTab('endless')">∞ エンドレス</button>
+        <button id="rtab-power" class="pixel-btn" style="flex:1; font-size:0.7rem; padding:5px 2px;" onclick="switchRankTab('power')">⚡ 最大出力</button>
+        <button id="rtab-kills" class="pixel-btn" style="flex:1; font-size:0.7rem; padding:5px 2px;" onclick="switchRankTab('kills')">👾 累計撃破</button>
       </div>
       <div id="rank-status" style="font-size:0.75rem; color:#06d6a0; margin-bottom:6px;"></div>
       <div id="rank-list" class="codex-list"></div>
