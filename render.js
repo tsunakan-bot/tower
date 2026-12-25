@@ -1,7 +1,8 @@
-function drawPixelHex(cx, cy, radius, fillColor, strokeColor = null, lineWidth = 3) {
+// 任意の多角形（三角〜六角）をドット絵風に描画する汎用関数
+function drawPixelPoly(cx, cy, radius, sides, fillColor, strokeColor = null, lineWidth = 3, rotation = -Math.PI / 2) {
   ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 3) * i - Math.PI / 6;
+  for (let i = 0; i < sides; i++) {
+    const angle = ((Math.PI * 2) / sides) * i + rotation;
     const px = Math.round(cx + Math.cos(angle) * radius);
     const py = Math.round(cy + Math.sin(angle) * radius);
     if (i === 0) ctx.moveTo(px, py);
@@ -26,7 +27,8 @@ function draw() {
     for (let y = offset; y < 540; y += 30) ctx.fillRect(x, y, 2, 2);
   }
 
-  drawPixelHex(270, 270, 92, null, '#2b2d42', 4);
+  // 外周の六角形リンク線
+  drawPixelPoly(270, 270, 92, 6, null, '#2b2d42', 4, -Math.PI / 6);
 
   if (!game.isWaveActive && game.waveDirAngle !== null) {
     const wx = 270 + Math.cos(game.waveDirAngle) * 235, wy = 270 + Math.sin(game.waveDirAngle) * 235;
@@ -34,19 +36,21 @@ function draw() {
     ctx.fillText('▼ ENEMY ▼', wx, wy);
   }
 
-  drawPixelHex(270, 270, 26, '#3a86ff', '#ffffff', 3);
-  drawPixelHex(270, 270, 14, '#4cc9f0');
+  // 中心コア（六角形）
+  drawPixelPoly(270, 270, 26, 6, '#3a86ff', '#ffffff', 3, -Math.PI / 6);
+  drawPixelPoly(270, 270, 14, 6, '#4cc9f0', null, 0, -Math.PI / 6);
   drawPixelRect(270, 270, 8, 8, '#ffffff');
 
+  // 6つの六角形台座＆タワー
   game.sockets.forEach(s => {
     const isSel = game.selectedSocket === s.index;
 
     if (isSel) {
-      drawPixelHex(s.x, s.y, 27, null, '#ffd166', 4);
+      drawPixelPoly(s.x, s.y, 27, 6, null, '#ffd166', 4, -Math.PI / 6);
     }
 
     if (!s.towerType) {
-      drawPixelHex(s.x, s.y, 22, '#14141f', isSel ? '#ffd166' : '#5c677d', 2);
+      drawPixelPoly(s.x, s.y, 22, 6, '#14141f', isSel ? '#ffd166' : '#5c677d', 2, -Math.PI / 6);
       ctx.fillStyle = isSel ? '#ffd166' : '#8d99ae';
       ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('+', s.x, s.y + 1);
@@ -56,9 +60,9 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(270, 270); ctx.lineTo(s.x, s.y); ctx.stroke();
 
       const t = TOWER_TYPES[s.towerType];
-      drawPixelHex(s.x, s.y, 22, '#14141f', '#ffffff', 2);
-      drawPixelHex(s.x, s.y, 18, t.color);
-      drawPixelHex(s.x, s.y, 9, '#14141f');
+      drawPixelPoly(s.x, s.y, 22, 6, '#14141f', '#ffffff', 2, -Math.PI / 6);
+      drawPixelPoly(s.x, s.y, 18, 6, t.color, null, 0, -Math.PI / 6);
+      drawPixelPoly(s.x, s.y, 9, 6, '#14141f', null, 0, -Math.PI / 6);
       drawPixelRect(s.x, s.y, 4, 4, '#ffffff');
 
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
@@ -66,17 +70,26 @@ function draw() {
     }
   });
 
+  // 敵キャラクター（頂点数 sides に応じて三角→四角→五角→六角と進化）
   game.enemies.forEach(e => {
-    drawPixelRect(e.x, e.y, e.size + 4, e.size + 4, '#000000');
-    drawPixelRect(e.x, e.y, e.size, e.size, e.slowTimer > 0 ? '#a8dadc' : e.color);
+    const aimAngle = Math.atan2(270 - e.y, 270 - e.x); // 中心コアの方を向く
+    const fill = e.slowTimer > 0 ? '#a8dadc' : e.color;
+    drawPixelPoly(e.x, e.y, e.size, e.sides, fill, '#ffffff', 2, aimAngle);
+    // ボス(5角・6角)は内側にコア模様を描画
+    if (e.sides >= 5) {
+      drawPixelPoly(e.x, e.y, e.size * 0.45, e.sides, '#14141f', null, 0, aimAngle);
+    }
+
+    // HPバー
     const hpRatio = Math.max(0, e.hp / e.maxHp);
-    ctx.fillStyle = '#000000'; ctx.fillRect(e.x - 12, e.y - e.size, 24, 4);
-    ctx.fillStyle = '#06d6a0'; ctx.fillRect(e.x - 12, e.y - e.size, 24 * hpRatio, 4);
+    ctx.fillStyle = '#000000'; ctx.fillRect(e.x - 14, e.y - e.size - 8, 28, 4);
+    ctx.fillStyle = '#06d6a0'; ctx.fillRect(e.x - 14, e.y - e.size - 8, 28 * hpRatio, 4);
   });
 
+  // 弾
   game.bullets.forEach(b => {
-    drawPixelHex(b.x, b.y, 6, '#ffffff');
-    drawPixelHex(b.x, b.y, 4, b.color);
+    drawPixelPoly(b.x, b.y, 6, 6, '#ffffff');
+    drawPixelPoly(b.x, b.y, 4, 6, b.color);
   });
 }
 
