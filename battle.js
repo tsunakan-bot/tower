@@ -5,7 +5,6 @@ function spawnDamagePopup(x, y, amount, isCoin = false) {
   if (isMega) game.shakeTimer = Math.max(game.shakeTimer, 10);
   else if (isCrit) game.shakeTimer = Math.max(game.shakeTimer, 5);
 
-  // 画面上のポップアップ数を制限して重くならないようにする
   if (game.popups.length > 35) game.popups.shift();
 
   game.popups.push({
@@ -35,7 +34,6 @@ function damageEnemy(enemy, amount, isFrost) {
 function updateBattle() {
   if (game.shakeTimer > 0) game.shakeTimer--;
 
-  // ダメージポップアップのアニメーション更新
   for (let i = game.popups.length - 1; i >= 0; i--) {
     const p = game.popups[i];
     p.y -= 0.9;
