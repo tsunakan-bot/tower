@@ -10,13 +10,15 @@ function showHomeScreen() {
   document.getElementById('home-coin').innerText = formatNum(meta.coins);
   document.getElementById('home-best-wave').innerText = `WAVE ${meta.stats.bestWave}`;
   document.getElementById('home-best-dist').innerText = formatNum(meta.stats.bestDist);
+  document.getElementById('home-best-endless').innerText = `WAVE ${meta.stats.bestEndlessWave || 1}`;
   document.getElementById('home-total-kills').innerText = formatNum(meta.stats.totalKills);
   document.getElementById('home-max-power').innerText = formatNum(meta.stats.maxPower);
 }
 
-function startGameFromHome() {
+function startGameFromHome(mode = 'normal') {
   initAudio();
   SFX.build();
+  game.mode = mode;
   document.getElementById('home-screen').style.display = 'none';
   document.getElementById('game-screen').style.display = 'flex';
   restartGame();
