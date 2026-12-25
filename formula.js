@@ -1,3 +1,28 @@
+// 6つの台座配置から特殊陣形（フォーメーション）を判定
+function getFormationBonus() {
+  const types = game.sockets.map(s => s.towerType);
+  const builtCount = types.filter(t => t !== null).length;
+
+  // ① 6台座すべて埋まっていて、すべて違う種類（虹色陣形）
+  if (builtCount === 6 && new Set(types).size === 6) {
+    return { name: '🌈 オール・エレメント (全種揃い)', mult: 2.0 };
+  }
+
+  // ② 6台座すべて埋まっていて、すべて同じ種類（六芒星統一陣形）
+  if (builtCount === 6 && new Set(types).size === 1) {
+    return { name: '✡ ヘキサ・ユニティ (6基統一)', mult: 2.5 };
+  }
+
+  // ③ 1つ飛ばし（0-2-4 または 1-3-5）で同じ種類のタワーが3基揃っている（三角形結界）
+  const triA = (types[0] && types[0] === types[2] && types[2] === types[4]);
+  const triB = (types[1] && types[1] === types[3] && types[3] === types[5]);
+  if (triA || triB) {
+    return { name: '△ トライアングル結界 (3点共鳴)', mult: 1.5 };
+  }
+
+  return { name: 'なし', mult: 1.0 };
+}
+
 function getAdjacentSynergy(socketIdx) {
   const self = game.sockets[socketIdx];
   let powerMult = 1.0, speedMult = 1.0, rangeBonus = 0, hasLink = false;
@@ -24,9 +49,7 @@ function getAdjacentSynergy(socketIdx) {
   const hexAllLv = getSkillLv('hexall');
   if (hexAllLv > 0) {
     const builtCount = game.sockets.filter(s => s.towerType !== null).length;
-    if (builtCount >= 3) {
-      powerMult += hexAllLv * 0.25;
-    }
+    if (builtCount >= 3) powerMult += hexAllLv * 0.25;
   }
 
   return { powerMult, speedMult, rangeBonus, hasLink };
@@ -43,7 +66,6 @@ function getSingleVal(socket, idx, allowRecursion = true) {
   return 1;
 }
 
-// 隣タワーの基本出力の10%を取得（無限ループ防止のため単純加算で計算）
 function getNeighborEchoVal(socketIdx) {
   const neighbors = [(socketIdx + 5) % 6, (socketIdx + 1) % 6];
   let total = 0;
@@ -82,6 +104,7 @@ function calcTowerPower(socket, isAttacking = false) {
   const infMult = 1 + getSkillLv('infinity') * 0.10;
   const critMult = 1 + getSkillLv('crit') * 0.25;
   const syn = getAdjacentSynergy(socket.index);
+  const form = getFormationBonus();
 
   let raw = 0;
   if (socket.towerType === 'sniper') {
@@ -101,7 +124,7 @@ function calcTowerPower(socket, isAttacking = false) {
     else raw = sumAB * ((typeof c === 'number' && c > 0) ? c : 1) * bonusMult;
   }
 
-  const finalPow = Math.round(raw * syn.powerMult * overMult * infMult);
+  const finalPow = Math.round(raw * syn.powerMult * overMult * infMult * form.mult);
   if (finalPow > meta.stats.maxPower) {
     meta.stats.maxPower = finalPow;
   }
