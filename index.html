@@ -8,7 +8,7 @@
 </head>
 <body>
 
-  <!-- ホーム画面（タイトル＆メニュー） -->
+  <!-- ホーム画面 -->
   <div id="home-screen" class="home-screen pixel-box">
     <div class="home-badge">POLYGON × FORMULA TOWER DEFENSE</div>
     <h1 class="home-title">⬡ HEX FORMULA TD ⬡</h1>
@@ -21,8 +21,9 @@
 
     <button class="pixel-btn green big-btn home-play-btn" onclick="startGameFromHome()">▶ 防衛戦に出撃する</button>
 
-    <div class="home-menu-grid">
+    <div class="home-menu-grid" style="grid-template-columns: repeat(2, 1fr);">
       <button class="pixel-btn yellow" onclick="openSkillTree(false)">★ スキルツリー</button>
+      <button class="pixel-btn green" onclick="openLeaderboardModal()">🏆 ランキング</button>
       <button class="pixel-btn" onclick="openCodexModal('enemies')">📖 実績・図鑑</button>
       <button class="pixel-btn" onclick="openSoundModal()">⚙ サウンド設定</button>
     </div>
@@ -46,8 +47,9 @@
     <main class="main-layout">
       <section class="canvas-wrapper pixel-box">
         <div id="wave-warning" class="warning-banner">⚠ 準備フェーズ：六角形台座をタップしてタワー配置</div>
+        <div id="formation-banner" style="font-size:0.75rem; color:#06d6a0; margin-bottom:4px; font-weight:bold;">陣形ボーナス: なし</div>
         <canvas id="gameCanvas" width="540" height="540"></canvas>
-        <div class="canvas-hint">※ コア周りの六角形をタップして選択（隣り合うタワーでシナジー発生！）</div>
+        <div class="canvas-hint">※ コア周りの六角形をタップして選択（陣形を揃えて超強化！）</div>
       </section>
 
       <section class="pixel-box">
@@ -56,7 +58,13 @@
       </section>
 
       <section class="pixel-box">
-        <h2 class="panel-title">📦 所持数式ブロック (タップでセット)</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px dashed #4a4e69; padding-bottom:4px; margin-bottom:8px;">
+          <h2 style="margin:0; font-size:0.95rem; color:#4cc9f0;">📦 所持ブロック</h2>
+          <button id="btn-merge-mode" class="pixel-btn" style="padding:3px 8px; font-size:0.75rem;" onclick="toggleMergeMode()">⚡ 合成モード:OFF</button>
+        </div>
+        <div id="merge-hint" style="display:none; font-size:0.75rem; color:#ffd166; margin-bottom:6px;">
+          ※ 同じ種類のブロックを2つタップすると合体して進化します！
+        </div>
         <div id="block-inventory" class="block-grid"></div>
       </section>
     </main>
@@ -88,6 +96,20 @@
     </div>
   </div>
 
+  <!-- オンラインリーダーボードモーダル -->
+  <div id="rank-modal" class="modal">
+    <div class="modal-box pixel-box">
+      <h2 class="modal-title">🏆 ONLINE LEADERBOARD</h2>
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input type="text" id="player-name-input" maxlength="12" placeholder="プレイヤー名" style="flex:1; background:#14141f; color:#fff; border:2px solid #4cc9f0; padding:6px; font-family:inherit;">
+        <button class="pixel-btn green" onclick="savePlayerNameAndSync()">名前保存＆送信</button>
+      </div>
+      <div id="rank-status" style="font-size:0.75rem; color:#06d6a0; margin-bottom:6px;"></div>
+      <div id="rank-list" class="codex-list"></div>
+      <button class="pixel-btn green big-btn" style="margin-top:10px;" onclick="closeLeaderboardModal()">ホームに戻る</button>
+    </div>
+  </div>
+
   <!-- 実績・図鑑モーダル -->
   <div id="codex-modal" class="modal">
     <div class="modal-box pixel-box">
@@ -109,31 +131,25 @@
       <div style="font-size:0.8rem; color:#06d6a0; margin-bottom:10px;">
         現在の曲調: <span id="bgm-mode-label">準備フェーズ (CALM)</span>
       </div>
-
       <div style="text-align:left; background:#181926; padding:12px; border:2px solid #4a4e69; margin-bottom:12px;">
         <div style="margin-bottom:12px;">
           <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
-            <span>♪ BGM 音量</span>
-            <span id="bgm-vol-val">60%</span>
+            <span>♪ BGM 音量</span><span id="bgm-vol-val">60%</span>
           </label>
           <input type="range" id="bgm-slider" min="0" max="100" value="60" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
         </div>
-
         <div>
           <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
-            <span>⚡ 効果音 (SE) 音量</span>
-            <span id="se-vol-val">80%</span>
+            <span>⚡ 効果音 (SE) 音量</span><span id="se-vol-val">80%</span>
           </label>
           <input type="range" id="se-slider" min="0" max="100" value="80" style="width:100%; margin-top:6px;" oninput="updateSoundSettings()">
         </div>
       </div>
-
       <div style="display:flex; gap:8px; margin-bottom:12px;">
         <button class="pixel-btn" style="flex:1;" onclick="setBgmMode('prep')">試聴:準備</button>
         <button class="pixel-btn yellow" style="flex:1;" onclick="setBgmMode('battle')">試聴:通常戦</button>
         <button class="pixel-btn red" style="flex:1;" onclick="setBgmMode('boss')">試聴:ボス戦</button>
       </div>
-
       <button class="pixel-btn green big-btn" onclick="closeSoundModal()">設定を閉じる</button>
     </div>
   </div>
@@ -142,6 +158,7 @@
   <script src="data.js"></script>
   <script src="tree.js"></script>
   <script src="codex.js"></script>
+  <script src="leaderboard.js"></script>
   <script src="formula.js"></script>
   <script src="ui.js"></script>
   <script src="battle.js"></script>
