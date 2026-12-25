@@ -1,4 +1,3 @@
-// 任意の多角形（三角〜六角）をドット絵風に描画する汎用関数
 function drawPixelPoly(cx, cy, radius, sides, fillColor, strokeColor = null, lineWidth = 3, rotation = -Math.PI / 2) {
   ctx.beginPath();
   for (let i = 0; i < sides; i++) {
@@ -27,8 +26,22 @@ function draw() {
     for (let y = offset; y < 540; y += 30) ctx.fillRect(x, y, 2, 2);
   }
 
-  // 外周の六角形リンク線
+  // ベースの六角リング
   drawPixelPoly(270, 270, 92, 6, null, '#2b2d42', 4, -Math.PI / 6);
+
+  // 隣接シナジー（隣同士にタワーがある区間）を緑のエネルギー線で発光表示
+  for (let i = 0; i < 6; i++) {
+    const s1 = game.sockets[i];
+    const s2 = game.sockets[(i + 1) % 6];
+    if (s1.towerType && s2.towerType) {
+      ctx.strokeStyle = '#06d6a0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(s1.x, s1.y);
+      ctx.lineTo(s2.x, s2.y);
+      ctx.stroke();
+    }
+  }
 
   if (!game.isWaveActive && game.waveDirAngle !== null) {
     const wx = 270 + Math.cos(game.waveDirAngle) * 235, wy = 270 + Math.sin(game.waveDirAngle) * 235;
@@ -36,7 +49,7 @@ function draw() {
     ctx.fillText('▼ ENEMY ▼', wx, wy);
   }
 
-  // 中心コア（六角形）
+  // 中心コア
   drawPixelPoly(270, 270, 26, 6, '#3a86ff', '#ffffff', 3, -Math.PI / 6);
   drawPixelPoly(270, 270, 14, 6, '#4cc9f0', null, 0, -Math.PI / 6);
   drawPixelRect(270, 270, 8, 8, '#ffffff');
@@ -70,17 +83,15 @@ function draw() {
     }
   });
 
-  // 敵キャラクター（頂点数 sides に応じて三角→四角→五角→六角と進化）
+  // 敵キャラクター（頂点数に応じて進化）
   game.enemies.forEach(e => {
-    const aimAngle = Math.atan2(270 - e.y, 270 - e.x); // 中心コアの方を向く
+    const aimAngle = Math.atan2(270 - e.y, 270 - e.x);
     const fill = e.slowTimer > 0 ? '#a8dadc' : e.color;
     drawPixelPoly(e.x, e.y, e.size, e.sides, fill, '#ffffff', 2, aimAngle);
-    // ボス(5角・6角)は内側にコア模様を描画
     if (e.sides >= 5) {
       drawPixelPoly(e.x, e.y, e.size * 0.45, e.sides, '#14141f', null, 0, aimAngle);
     }
 
-    // HPバー
     const hpRatio = Math.max(0, e.hp / e.maxHp);
     ctx.fillStyle = '#000000'; ctx.fillRect(e.x - 14, e.y - e.size - 8, 28, 4);
     ctx.fillStyle = '#06d6a0'; ctx.fillRect(e.x - 14, e.y - e.size - 8, 28 * hpRatio, 4);
