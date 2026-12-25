@@ -18,7 +18,7 @@ function openSkillTree(fromGameOver) {
     closeBtn.innerText = '↻ 再出撃する';
     homeBtn.style.display = 'block';
   } else {
-    titleEl.innerText = '★ STARLIGHT SKILL TREE (5属性強化)';
+    titleEl.innerText = '★ STARLIGHT SKILL TREE (全16ノード)';
     closeBtn.innerText = '閉じる';
     homeBtn.style.display = 'none';
   }
@@ -52,6 +52,10 @@ function isNodeUnlocked(node) {
   return getSkillLv(node.parent) > 0;
 }
 
+function isAllSkillsMaxed() {
+  return SKILL_NODES.every(node => getSkillLv(node.id) >= node.maxLv);
+}
+
 function renderSkillTreeUI() {
   document.getElementById('tree-coin').innerText = meta.coins;
   const container = document.getElementById('tree-container');
@@ -61,8 +65,8 @@ function renderSkillTreeUI() {
   const tCtx = tCanvas.getContext('2d');
   tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
 
-  const outerIds = ['crit', 'blt', 'syn2', 'coin1', 'mult'];
-  tCtx.strokeStyle = '#1e2235';
+  const outerIds = ['over', 'haste', 'hexall', 'guard', 'unlock2'];
+  tCtx.strokeStyle = '#1b1f33';
   tCtx.lineWidth = 2;
   tCtx.beginPath();
   outerIds.forEach((id, idx) => {
@@ -98,7 +102,7 @@ function renderSkillTreeUI() {
     div.className = `tree-node ${unlocked ? 'unlocked' : 'locked'} ${isMax ? 'maxed' : ''} ${selectedNodeId === node.id ? 'selected' : ''}`;
     div.style.left = node.x + '%';
     div.style.top = node.y + '%';
-    div.innerHTML = `<small style="color:#ffd166;font-size:0.55rem;">[${node.cat}]</small><strong>${node.name}</strong><span>Lv.${lv}/${node.maxLv}</span>`;
+    div.innerHTML = `<small style="color:#ffd166;font-size:0.5rem;">[${node.cat}]</small><strong>${node.name}</strong><span>${lv}/${node.maxLv}</span>`;
     div.onclick = () => {
       SFX.click();
       selectedNodeId = node.id;
@@ -109,6 +113,8 @@ function renderSkillTreeUI() {
 
   const selNode = SKILL_NODES.find(n => n.id === selectedNodeId);
   const detailBox = document.getElementById('node-detail');
+  let detailHtml = '';
+
   if (selNode) {
     const lv = getSkillLv(selNode.id);
     const unlocked = isNodeUnlocked(selNode);
@@ -120,12 +126,26 @@ function renderSkillTreeUI() {
     else if (isMax) btnHtml = `<button class="pixel-btn yellow" disabled>MAXレベル達成！</button>`;
     else btnHtml = `<button class="pixel-btn green" ${meta.coins < cost ? 'disabled' : ''} onclick="upgradeNode('${selNode.id}', ${cost})">${cost}G で強化する</button>`;
 
-    detailBox.innerHTML = `
+    detailHtml = `
       <div style="font-weight:bold; color:#4cc9f0;">[${selNode.cat}] ${selNode.name} (Lv.${lv}/${selNode.maxLv})</div>
       <div style="font-size:0.78rem; margin:4px 0;">${selNode.desc}</div>
       <div>${btnHtml}</div>
     `;
   }
+
+  if (isAllSkillsMaxed()) {
+    const infLv = getSkillLv('infinity');
+    const infCost = 100 + infLv * 25;
+    detailHtml += `
+      <div style="margin-top:8px; border-top:2px dashed #ffd166; background:#2a2210; padding:8px;">
+        <div style="font-weight:bold; color:#ffd166;">🌌 【全開放特典】∞ 星屑の無限炉 (Lv.${infLv} / ∞)</div>
+        <div style="font-size:0.75rem; color:#f4f4f8; margin:3px 0;">全タワー出力 +${infLv * 10}% ＆ コア最大HP +${infLv * 30}</div>
+        <button class="pixel-btn yellow" ${meta.coins < infCost ? 'disabled' : ''} onclick="upgradeInfinity(${infCost})">${infCost}G で無限強化 (上限なし)</button>
+      </div>
+    `;
+  }
+
+  detailBox.innerHTML = detailHtml;
 }
 
 function upgradeNode(id, cost) {
@@ -133,6 +153,15 @@ function upgradeNode(id, cost) {
   SFX.upgrade();
   meta.coins -= cost;
   meta.skills[id] = (meta.skills[id] || 0) + 1;
+  saveMeta();
+  renderSkillTreeUI();
+}
+
+function upgradeInfinity(cost) {
+  if (meta.coins < cost) return;
+  SFX.upgrade();
+  meta.coins -= cost;
+  meta.skills['infinity'] = (meta.skills['infinity'] || 0) + 1;
   saveMeta();
   renderSkillTreeUI();
 }
