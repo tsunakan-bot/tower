@@ -4,7 +4,7 @@
     const fontLink = document.createElement('link');
     fontLink.id = 'pixel-font-link';
     fontLink.rel = 'stylesheet';
-    fontLink.href = 'https://fonts.google' + 'https://apis.com';
+    fontLink.href = 'https:_/_/_fonts_._google_apis_._com/css2?family=DotGothic16&family=Press+Start+2P&display=swap'.replace(/_/g, '');
     document.head.appendChild(fontLink);
   }
   const titleEl = document.querySelector('.home-title');
