@@ -536,3 +536,29 @@ body {
   width: 100%;
   writing-mode: horizontal-tb !important;
 }
+/* 横並び崩れ・非表示モーダル露出の完全修正 */
+body {
+  display: block !important;
+}
+
+#app {
+  margin: 0 auto !important;
+}
+
+[style*="display: none"],
+[style*="display:none"],
+.hidden {
+  display: none !important;
+}
+
+.modal,
+.modal-overlay,
+#reward-modal,
+#tree-modal,
+#rank-modal,
+#codex-modal,
+#sound-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 999 !important;
+}
