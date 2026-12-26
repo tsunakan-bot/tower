@@ -1,20 +1,3 @@
-(function initPixelDom() {
-  if (!document.getElementById('pixel-font-link')) {
-    const fontLink = document.createElement('link');
-    fontLink.id = 'pixel-font-link';
-    fontLink.rel = 'stylesheet';
-    fontLink.href = 'https:_/_/_fonts_._google_apis_._com/css2?family=DotGothic16&family=Press+Start+2P&display=swap'.replace(/_/g, '');
-    document.head.appendChild(fontLink);
-  }
-  const titleEl = document.querySelector('.home-title');
-  if (titleEl && !document.getElementById('homePixelCanvas')) {
-    const homeFrame = document.createElement('div');
-    homeFrame.className = 'home-pixel-frame';
-    homeFrame.innerHTML = '<canvas id="homePixelCanvas" width="120" height="42"></canvas>';
-    titleEl.after(homeFrame);
-  }
-})();
-
 function snapPx(val) {
   return Math.floor(val / 2) * 2;
 }
@@ -54,67 +37,8 @@ function drawPixelStar(cx, cy, outerR, innerR, points, rotAngle, fillColor, stro
   if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = 2; ctx.stroke(); }
 }
 
-let homeAnimTick = 0;
-function renderHomeBanner() {
-  const hCanvas = document.getElementById('homePixelCanvas');
-  if (!hCanvas) return;
-  const hCtx = hCanvas.getContext('2d');
-  hCtx.imageSmoothingEnabled = false;
-  homeAnimTick++;
-
-  hCtx.fillStyle = '#060712';
-  hCtx.fillRect(0, 0, 120, 42);
-
-  for (let i = 0; i < 8; i++) {
-    const sx = ((i * 19 + Math.floor(homeAnimTick * 0.4)) % 118);
-    const sy = (i * 11 + 5) % 38;
-    hCtx.fillStyle = i % 2 === 0 ? '#3a3d66' : '#4cc9f0';
-    hCtx.fillRect(sx, sy, 2, 2);
-  }
-
-  const cx = 32, cy = 21;
-  const rot = homeAnimTick * 0.04;
-  hCtx.strokeStyle = '#4cc9f0';
-  hCtx.lineWidth = 2;
-  hCtx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i + rot;
-    const px = Math.floor(cx + Math.cos(a) * 13);
-    const py = Math.floor(cy + Math.sin(a) * 13);
-    if (i === 0) hCtx.moveTo(px, py);
-    else hCtx.lineTo(px, py);
-  }
-  hCtx.closePath();
-  hCtx.fillStyle = '#14244b';
-  hCtx.fill();
-  hCtx.stroke();
-
-  hCtx.fillStyle = (Math.floor(homeAnimTick / 12) % 2 === 0) ? '#ffd166' : '#ffffff';
-  hCtx.fillRect(cx - 2, cy - 2, 4, 4);
-
-  const bx = 48 + ((homeAnimTick * 2) % 36);
-  hCtx.fillStyle = '#06d6a0';
-  hCtx.fillRect(bx, cy - 1, 6, 3);
-
-  const ex = 94 + Math.round(Math.sin(homeAnimTick * 0.08) * 3);
-  hCtx.strokeStyle = '#ffccd5';
-  hCtx.fillStyle = '#ef476f';
-  hCtx.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const a = ((Math.PI * 2) / 3) * i - rot * 1.5;
-    const px = Math.floor(ex + Math.cos(a) * 10);
-    const py = Math.floor(cy + Math.sin(a) * 10);
-    if (i === 0) hCtx.moveTo(px, py);
-    else hCtx.lineTo(px, py);
-  }
-  hCtx.closePath();
-  hCtx.fill();
-  hCtx.stroke();
-}
-
 function render() {
-  renderHomeBanner();
-
+  if (!ctx || !canvas) return;
   ctx.save();
   if (game.shakeTimer > 0) {
     ctx.translate(snapPx((Math.random() - 0.5) * 8), snapPx((Math.random() - 0.5) * 8));
@@ -132,7 +56,6 @@ function render() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
   }
 
-  ctx.fillStyle = '#252a4a';
   for (let i = 0; i < 28; i++) {
     const sx = (i * 97 + 30) % canvas.width;
     const sy = (i * 53 + 20) % canvas.height;
