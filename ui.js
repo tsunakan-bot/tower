@@ -50,23 +50,30 @@ function handleBlockClick(invIdx) {
   const b2 = game.inventory[invIdx];
 
   if (b1 && b2 && b1.name === b2.name) {
+    if (b1.type === 'pow' && b1.val >= 3) {
+      game.mergeSelectIdx = null;
+      updateUI();
+      return;
+    }
+
     SFX.upgrade();
     let mergedBlock = null;
     if (b1.type === 'num') {
       const nextVal = b1.val * 2;
-      mergedBlock = { id: `m_${nextVal}`, name: `${nextVal}`, desc: `合成数値 ${nextVal}`, type: 'num', val: nextVal };
+      mergedBlock = { id: `m_${nextVal}`, name: `${nextVal}`, desc: `数値 ${nextVal}`, type: 'num', val: nextVal };
     } else if (b1.type === 'mult') {
       const nextMult = b1.val + 1;
-      mergedBlock = { id: `mm_${nextMult}`, name: `×${nextMult}`, desc: `${nextMult}倍にする`, type: 'mult', val: nextMult };
-    } else if (b1.spec === 'pow') {
-      mergedBlock = { ...BLOCK_MASTER.find(x => x.spec === 'pow3') };
+      mergedBlock = { id: `mm_${nextMult}`, name: `×${nextMult}`, desc: `乗算枠: ${nextMult}倍`, type: 'mult', val: nextMult };
+    } else if (b1.type === 'pow') {
+      const nextPow = Math.min(3, b1.val + 1);
+      mergedBlock = { id: `pow_${nextPow}`, name: `^${nextPow}`, desc: `累乗枠: ${nextPow}乗(上限)`, type: 'pow', val: nextPow };
     } else {
-      mergedBlock = { id: 'm_super', name: '×5', desc: '超合成倍率 5倍', type: 'mult', val: 5 };
+      mergedBlock = { id: 'm_super', name: '×5', desc: '乗算枠: 5倍', type: 'mult', val: 5 };
     }
 
     const hi = Math.max(game.mergeSelectIdx, invIdx);
     const lo = Math.min(game.mergeSelectIdx, invIdx);
-    game.sockets.forEach(s => { s.slots = [null, null, null]; });
+    game.sockets.forEach(s => { s.slots = [null, null, null, null]; });
     game.inventory.splice(hi, 1);
     game.inventory.splice(lo, 1);
     game.inventory.push(mergedBlock);
@@ -81,11 +88,11 @@ function buildTower(typeId) {
   SFX.build();
   const s = game.sockets[game.selectedSocket];
   s.towerType = typeId;
+  s.slots = [null, null, null, null];
 
   const usedSet = new Set();
   game.sockets.forEach(sock => sock.slots.forEach(idx => { if (idx !== null) usedSet.add(idx); }));
-  let freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx) && b.type === 'num');
-  if (freeIdx === -1) freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx));
+  const freeIdx = game.inventory.findIndex((b, idx) => !usedSet.has(idx) && (b.type === 'num' || b.type === 'spec'));
   if (freeIdx !== -1) s.slots[0] = freeIdx;
 
   updateUI();
@@ -95,7 +102,7 @@ function removeTower() {
   if (game.selectedSocket === null) return;
   SFX.click();
   const s = game.sockets[game.selectedSocket];
-  s.towerType = null; s.slots = [null, null, null];
+  s.towerType = null; s.slots = [null, null, null, null];
   updateUI();
 }
 
@@ -103,14 +110,38 @@ function equipBlock(invIdx) {
   if (game.selectedSocket === null) return;
   const s = game.sockets[game.selectedSocket];
   if (!s.towerType) return;
+  const block = game.inventory[invIdx];
+  if (!block) return;
+
   SFX.click();
+
   game.sockets.forEach(sock => {
     const found = sock.slots.indexOf(invIdx);
     if (found !== -1) sock.slots[found] = null;
   });
-  const emptyIdx = s.slots.indexOf(null);
-  if (emptyIdx !== -1) s.slots[emptyIdx] = invIdx;
-  else s.slots[0] = invIdx;
+
+  if (block.type === 'mult') {
+    // 掛けるブロックは枠C（index 2）にのみ入る
+    s.slots[2] = invIdx;
+  } else if (block.type === 'pow') {
+    // 累乗ブロックは枠P（index 3）にのみ入る
+    s.slots[3] = invIdx;
+  } else {
+    // 単純な数字・特殊（num / spec）
+    if (s.towerType === 'sniper') {
+      // 乗算プリズムだけは枠A・B・Cのすべてに普通の数字を入れられる
+      if (s.slots[0] === null) s.slots[0] = invIdx;
+      else if (s.slots[1] === null) s.slots[1] = invIdx;
+      else if (s.slots[2] === null) s.slots[2] = invIdx;
+      else s.slots[0] = invIdx;
+    } else {
+      // 他のタワーは枠A・Bのみ（枠Cは掛ける専用のため入れない）
+      if (s.slots[0] === null) s.slots[0] = invIdx;
+      else if (s.slots[1] === null) s.slots[1] = invIdx;
+      else s.slots[0] = invIdx;
+    }
+  }
+
   updateUI();
 }
 
@@ -159,10 +190,20 @@ function updateUI() {
     const t = TOWER_TYPES[s.towerType];
     const power = calcTowerPower(s);
     const syn = getAdjacentSynergy(s.index);
+    const isSniper = s.towerType === 'sniper';
+    const isGatling = s.towerType === 'gatling';
+
+    const slotCLabel = isSniper ? '枠C(全可)' : (isGatling ? '枠C(+×専用)' : '枠C(×専用)');
+    const slotCDefault = isSniper ? '1' : (isGatling ? '0' : '×1');
+    const slotLabels = ['枠A(数/特)', '枠B(数/特)', slotCLabel, '枠P(^専用)'];
+    const slotDefaults = ['0', '0', slotCDefault, '^1'];
+
     const slotHtml = s.slots.map((invIdx, i) => {
       const b = invIdx !== null ? game.inventory[invIdx] : null;
-      return `<div class="f-slot ${b ? 'filled' : ''}" onclick="unequipSlot(${i})"><small>枠${['A', 'B', 'C'][i]}</small><span>${b ? b.name : '空'}</span></div>`;
+      const borderStyle = i === 2 ? 'border-color:#f72585;' : (i === 3 ? 'border-color:#ffbe0b;' : '');
+      return `<div class="f-slot ${b ? 'filled' : ''}" style="${borderStyle}" onclick="unequipSlot(${i})"><small>${slotLabels[i]}</small><span>${b ? b.name : slotDefaults[i]}</span></div>`;
     }).join('');
+
     inspector.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <strong style="color:${t.color};">⬡ ${t.name} (${t.formulaText})</strong>
@@ -182,7 +223,15 @@ function updateUI() {
 
   invEl.innerHTML = game.inventory.map((b, idx) => {
     const isMergeSel = game.mergeMode && game.mergeSelectIdx === idx;
-    const style = isMergeSel ? 'border-color:#06d6a0; background:#1d3557; transform:scale(1.05);' : '';
+    let typeBorder = '#4cc9f0';
+    if (b.type === 'mult') typeBorder = '#f72585';
+    else if (b.type === 'pow') typeBorder = '#ffbe0b';
+    else if (b.type === 'spec') typeBorder = '#06d6a0';
+
+    const style = isMergeSel
+      ? 'border-color:#ffffff; background:#1d3557; transform:scale(1.05);'
+      : `border-color:${typeBorder};`;
+
     return `
       <div class="block-item ${usedSet.has(idx) ? 'in-use' : ''}" style="${style}" onclick="handleBlockClick(${idx})">
         <div class="block-val">${b.name}</div>
