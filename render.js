@@ -1,3 +1,11 @@
+const fontLink = document.createElement('link');
+fontLink.rel = 'stylesheet';
+fontLink.href = 'https://googleapis.com';
+document.head.appendChild(fontLink);
+const homeFrame = document.createElement('div');
+homeFrame.className = 'home-pixel-frame';
+homeFrame.innerHTML = '<canvas id="homePixelCanvas" width="120" height="42"></canvas>';
+document.querySelector('.home-title')?.after(homeFrame);
 function drawPixelPoly(cx, cy, radius, sides, fillColor, strokeColor = null, lineWidth = 3, rotation = -Math.PI / 2) {
   ctx.beginPath();
   for (let i = 0; i < sides; i++) {
