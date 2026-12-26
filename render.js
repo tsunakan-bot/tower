@@ -1,4 +1,3 @@
-// ドットフォントとホーム画面ドット絵バナーの自動挿入
 (function initPixelDom() {
   if (!document.getElementById('pixel-font-link')) {
     const fontLink = document.createElement('link');
@@ -16,7 +15,6 @@
   }
 })();
 
-// ドット絵用・粗いグリッド吸着関数（2px単位）
 function snapPx(val) {
   return Math.floor(val / 2) * 2;
 }
@@ -56,7 +54,6 @@ function drawPixelStar(cx, cy, outerR, innerR, points, rotAngle, fillColor, stro
   if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = 2; ctx.stroke(); }
 }
 
-// ホーム画面のドット絵アニメーション描画
 let homeAnimTick = 0;
 function renderHomeBanner() {
   const hCanvas = document.getElementById('homePixelCanvas');
@@ -68,7 +65,6 @@ function renderHomeBanner() {
   hCtx.fillStyle = '#060712';
   hCtx.fillRect(0, 0, 120, 42);
 
-  // 背景の星ドット
   for (let i = 0; i < 8; i++) {
     const sx = ((i * 19 + Math.floor(homeAnimTick * 0.4)) % 118);
     const sy = (i * 11 + 5) % 38;
@@ -76,7 +72,6 @@ function renderHomeBanner() {
     hCtx.fillRect(sx, sy, 2, 2);
   }
 
-  // 左側：回転するドット六角コア
   const cx = 32, cy = 21;
   const rot = homeAnimTick * 0.04;
   hCtx.strokeStyle = '#4cc9f0';
@@ -94,16 +89,13 @@ function renderHomeBanner() {
   hCtx.fill();
   hCtx.stroke();
 
-  // コア中心の点滅ドット
   hCtx.fillStyle = (Math.floor(homeAnimTick / 12) % 2 === 0) ? '#ffd166' : '#ffffff';
   hCtx.fillRect(cx - 2, cy - 2, 4, 4);
 
-  // ビーム弾のドットアニメーション
   const bx = 48 + ((homeAnimTick * 2) % 36);
   hCtx.fillStyle = '#06d6a0';
   hCtx.fillRect(bx, cy - 1, 6, 3);
 
-  // 右側：迫りくるポリゴン敵のドット絵
   const ex = 94 + Math.round(Math.sin(homeAnimTick * 0.08) * 3);
   hCtx.strokeStyle = '#ffccd5';
   hCtx.fillStyle = '#ef476f';
@@ -128,11 +120,9 @@ function render() {
     ctx.translate(snapPx((Math.random() - 0.5) * 8), snapPx((Math.random() - 0.5) * 8));
   }
 
-  // 背景
   ctx.fillStyle = '#060712';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // レトロ方眼グリッド（24pxマス）
   ctx.strokeStyle = '#10142c';
   ctx.lineWidth = 2;
   for (let x = 0; x < canvas.width; x += 24) {
@@ -142,7 +132,6 @@ function render() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
   }
 
-  // ドット十字星背景
   ctx.fillStyle = '#252a4a';
   for (let i = 0; i < 28; i++) {
     const sx = (i * 97 + 30) % canvas.width;
@@ -150,14 +139,12 @@ function render() {
     drawPixelRect(ctx, sx, sy, 2, 2, i % 3 === 0 ? '#4cc9f0' : '#252a4a');
   }
 
-  // 攻撃方向インジケーター（ドット矢印風）
   if (!game.isWaveActive && game.waveDirAngle !== null) {
     const ax = 270 + Math.cos(game.waveDirAngle) * 210;
     const ay = 270 + Math.sin(game.waveDirAngle) * 210;
     drawPixelPoly(ax, ay, 14, 3, game.waveDirAngle + Math.PI, '#ef476f', '#ffffff', 2);
   }
 
-  // 隣接シナジーライン（ドット点線）
   for (let i = 0; i < 6; i++) {
     const s1 = game.sockets[i];
     const s2 = game.sockets[(i + 1) % 6];
@@ -173,7 +160,6 @@ function render() {
     }
   }
 
-  // 中央コア（8bitクリスタル）
   const form = getFormationBonus();
   const coreStroke = form.mult > 1.0 ? '#ffd166' : '#4cc9f0';
   drawPixelPoly(270, 270, 42, 6, Math.PI / 6, '#101b3d', coreStroke, 4);
@@ -185,7 +171,6 @@ function render() {
   ctx.textAlign = 'center';
   ctx.fillText('CORE', 270, 294);
 
-  // 六角台座＆タワー
   game.sockets.forEach(s => {
     const isSel = (game.selectedSocket === s.index);
     if (!s.towerType) {
@@ -217,7 +202,6 @@ function render() {
     }
   });
 
-  // 敵ポリゴン＆ドットHPバー
   game.enemies.forEach(e => {
     const fill = e.slowTimer > 0 ? '#a8dadc' : e.color;
     const stroke = e.hitFlash > 0 ? '#ffffff' : '#000000';
@@ -227,7 +211,6 @@ function render() {
       drawPixelPoly(e.x, e.y, e.size, e.sides, e.angle, fill, stroke, 3);
     }
 
-    // ドット絵HPバー
     const barW = Math.max(24, e.size * 2);
     const barX = e.x - barW / 2;
     const barY = e.y - e.size - 10;
@@ -237,14 +220,12 @@ function render() {
     drawPixelRect(ctx, barX, barY, barW * hpRatio, 4, '#06d6a0');
   });
 
-  // 弾丸（ドット矩形弾）
   game.bullets.forEach(b => {
     const sz = b.type === 'splash' ? 8 : (b.type === 'sniper' ? 8 : 6);
     drawPixelRect(ctx, b.x - sz / 2 - 2, b.y - sz / 2 - 2, sz + 4, sz + 4, '#000000');
     drawPixelRect(ctx, b.x - sz / 2, b.y - sz / 2, sz, sz, b.color);
   });
 
-  // ダメージ＆ドロップポップアップ（ドット文字）
   game.popups.forEach(p => {
     ctx.globalAlpha = Math.max(0, p.life / 35);
     ctx.font = '10px "Press Start 2P", "DotGothic16", monospace';
