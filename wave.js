@@ -19,7 +19,7 @@ function initSockets() {
       index: i, label: dirLabels[i],
       x: Math.round(cx + Math.cos(angle) * r),
       y: Math.round(cy + Math.sin(angle) * r),
-      towerType: null, slots: [null, null, null], cooldown: 0
+      towerType: null, slots: [null, null, null, null], cooldown: 0
     });
   }
 }
@@ -36,13 +36,14 @@ function restartGame() {
   game.enemies = []; game.bullets = []; game.popups = []; game.shakeTimer = 0;
 
   const bonus = getSkillLv('blk1');
+  const multBlock = BLOCK_MASTER.find(x => x.id === 'm2');
   game.inventory = [
     { ...BLOCK_MASTER[0], val: 2 + bonus, name: `${2 + bonus}`, desc: `数値 ${2 + bonus}` },
     { ...BLOCK_MASTER[1], val: 3 + bonus, name: `${3 + bonus}`, desc: `数値 ${3 + bonus}` },
-    { ...BLOCK_MASTER[5] }
+    { ...multBlock }
   ];
   for (let i = 0; i < getSkillLv('mult'); i++) {
-    game.inventory.push({ ...BLOCK_MASTER[5] });
+    game.inventory.push({ ...multBlock });
   }
   initSockets(); prepareNextWaveInfo(); updateUI();
 }
@@ -105,7 +106,7 @@ function startNextWave() {
       sides = 12; hpMult = 15; speed = 0.28; size = 27; color = '#f77f00';
     } else if (isLast && game.wave >= 9 && isBossWave) {
       sides = 10; hpMult = 12; speed = 0.30; size = 25; color = '#ffffff';
-    } else if (isLast && isBossWave) {
+    } else if (isLast && game.wave >= 6 && isBossWave) {
       sides = 6; hpMult = 6; speed = 0.35; size = 22; color = '#ffd166';
     } else if (isLast && game.wave >= 2) {
       sides = 5; hpMult = 3.2; speed = 0.45; size = 18; color = '#f72585';
