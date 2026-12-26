@@ -121,21 +121,16 @@ function equipBlock(invIdx) {
   });
 
   if (block.type === 'mult') {
-    // 掛けるブロックは枠C（index 2）にのみ入る
     s.slots[2] = invIdx;
   } else if (block.type === 'pow') {
-    // 累乗ブロックは枠P（index 3）にのみ入る
     s.slots[3] = invIdx;
   } else {
-    // 単純な数字・特殊（num / spec）
     if (s.towerType === 'sniper') {
-      // 乗算プリズムだけは枠A・B・Cのすべてに普通の数字を入れられる
       if (s.slots[0] === null) s.slots[0] = invIdx;
       else if (s.slots[1] === null) s.slots[1] = invIdx;
       else if (s.slots[2] === null) s.slots[2] = invIdx;
       else s.slots[0] = invIdx;
     } else {
-      // 他のタワーは枠A・Bのみ（枠Cは掛ける専用のため入れない）
       if (s.slots[0] === null) s.slots[0] = invIdx;
       else if (s.slots[1] === null) s.slots[1] = invIdx;
       else s.slots[0] = invIdx;
@@ -254,3 +249,4 @@ canvas.addEventListener('click', (e) => {
     }
   });
 });
+
