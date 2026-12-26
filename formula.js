@@ -96,7 +96,6 @@ function calcTowerPower(socket, isAttacking = false) {
   const slotCBlock = socket.slots[2] !== null ? game.inventory[socket.slots[2]] : null;
   const cVal = resolveSlotVal(2);
 
-  // 枠P：累乗専用（未装着なら ^1、上限 ^3）
   const powBlock = socket.slots[3] !== null ? game.inventory[socket.slots[3]] : null;
   const p = (powBlock && powBlock.type === 'pow') ? Math.min(3, powBlock.val) : 1;
 
@@ -107,24 +106,19 @@ function calcTowerPower(socket, isAttacking = false) {
   const syn = getAdjacentSynergy(socket.index);
   const form = getFormationBonus();
 
-  // タワーごとの数式に当てはめる
   let baseFormulaVal = 0;
   if (socket.towerType === 'gatling') {
-    // 連射ヘックス：(A + B + C)
     baseFormulaVal = a + b + cVal;
   } else if (socket.towerType === 'sniper') {
-    // 乗算プリズム：(A × B × C) ※枠Cに普通の数も乗算も入る
     const mA = a > 0 ? a : 1;
     const mB = b > 0 ? b : 1;
     const mC = cVal > 0 ? cVal : 1;
     baseFormulaVal = mA * mB * mC;
   } else {
-    // その他（基本六角砲など）：((A + B) × C)
     const multC = (slotCBlock && slotCBlock.type === 'mult') ? slotCBlock.val : 1;
     baseFormulaVal = (a + b) * multC;
   }
 
-  // 数式の最後に累乗を1つ適用
   let poweredVal = Math.pow(Math.max(0, baseFormulaVal), p);
 
   const hasMultOrPow = ((slotCBlock && slotCBlock.type === 'mult') || p > 1 || socket.towerType === 'sniper');
