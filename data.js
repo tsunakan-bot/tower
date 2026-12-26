@@ -2,7 +2,6 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-// インフレ数値を読みやすく短縮表示する関数 (例: 2500000 -> 2.50M)
 function formatNum(num) {
   if (num < 10000) return Math.floor(num).toLocaleString();
   const units = [
@@ -24,49 +23,48 @@ function formatNum(num) {
 const TOWER_TYPES = {
   basic: {
     id: 'basic', name: '基本六角砲', color: '#4cc9f0',
-    formulaText: '(A + B) × C', desc: 'バランス型。数値そのままの威力',
+    formulaText: '((A + B) × C)^P', desc: 'バランス型。数値そのままの威力',
     synergyDesc: '隣接：隣のタワーの攻撃力 +25%',
     fireRate: 50, range: 220
   },
   gatling: {
     id: 'gatling', name: '連射ヘックス', color: '#ffd166',
-    formulaText: 'A + B + C (連射)', desc: '合計値が高いほど超高速連射！',
+    formulaText: '(A + B + C)^P (連射)', desc: '合計値が高いほど超高速連射！',
     synergyDesc: '隣接：隣のタワーの連射速度 +20%',
     fireRate: 60, range: 190
   },
   sniper: {
     id: 'sniper', name: '乗算プリズム', color: '#f72585',
-    formulaText: 'A × B × C', desc: '全枠掛け算の超火力！発射は遅い',
+    formulaText: '(A × B × C)^P', desc: '全枠掛け算の超火力！(C枠に数値も可)',
     synergyDesc: '隣接：隣のタワーの射程と威力 +20%',
     fireRate: 110, range: 260
   },
   frost: {
     id: 'frost', name: '氷結クリスタル', color: '#a8dadc',
-    formulaText: '(A + B) × C (減速)', desc: '敵を遅くしダメージを与える',
+    formulaText: '((A + B) × C)^P (減速)', desc: '敵を遅くしダメージを与える',
     synergyDesc: '隣接：同じ種類の隣接で効果2倍！',
     fireRate: 70, range: 170
   },
   splash: {
     id: 'splash', name: '範囲キャノン', color: '#ff9f1c',
-    formulaText: '(A + B) × C (爆風)', desc: '着弾時に周囲の敵へ範囲爆発ダメージ！',
+    formulaText: '((A + B) × C)^P (爆風)', desc: '着弾時に周囲の敵へ範囲爆発ダメージ！',
     synergyDesc: '隣接：隣のタワーの攻撃力 +15%',
     fireRate: 75, range: 210
   },
   laser: {
     id: 'laser', name: '貫通レーザー', color: '#00f5d4',
-    formulaText: '(A + B) × C (貫通)', desc: '発射したビームが敵を貫通し多段ヒット！',
+    formulaText: '((A + B) × C)^P (貫通)', desc: '発射したビームが敵を貫通し多段ヒット！',
     synergyDesc: '隣接：隣のタワーの射程 +30',
     fireRate: 85, range: 250
   },
   miner: {
     id: 'miner', name: '星屑マイナー', color: '#fee440',
-    formulaText: '(A + B) × C (採掘)', desc: '命中するたび出力に応じたコインを獲得！',
+    formulaText: '((A + B) × C)^P (採掘)', desc: '命中するたび出力に応じたコインを獲得！',
     synergyDesc: '隣接：隣のタワーの攻撃力 +20%',
     fireRate: 90, range: 200
   }
 };
 
-// 全12種類の多角形エネミー図鑑（頂点が増えるほど強力・円は存在しない）
 const ENEMY_CODEX = [
   { sides: 3, name: 'トライアングル (3頂点)', color: '#ef476f', desc: '最弱の偵察機。群れで押し寄せる基本エネミー。' },
   { sides: 4, name: 'スクエア (4頂点)', color: '#ff9f1c', desc: 'WAVE2から出現する標準機。少しタフな装甲を持つ。' },
@@ -99,15 +97,15 @@ const BLOCK_MASTER = [
   { id: 'n5', name: '5', desc: '数値 5', type: 'num', val: 5 },
   { id: 'n8', name: '8', desc: '数値 8', type: 'num', val: 8 },
   { id: 'n12', name: '12', desc: '数値 12', type: 'num', val: 12 },
-  { id: 'm2', name: '×2', desc: '2倍にする', type: 'mult', val: 2 },
-  { id: 'm3', name: '×3', desc: '3倍にする', type: 'mult', val: 3 },
-  { id: 'm4', name: '×4', desc: '4倍にする', type: 'mult', val: 4 },
-  { id: 'pow', name: '^2', desc: '2乗する', type: 'spec', spec: 'pow' },
-  { id: 'pow3', name: '^3', desc: '3乗する(超強力)', type: 'spec', spec: 'pow3' },
+  { id: 'add15', name: '+15', desc: '数値 15', type: 'num', val: 15 },
+  { id: 'm2', name: '×2', desc: '乗算枠: 2倍', type: 'mult', val: 2 },
+  { id: 'm3', name: '×3', desc: '乗算枠: 3倍', type: 'mult', val: 3 },
+  { id: 'm4', name: '×4', desc: '乗算枠: 4倍', type: 'mult', val: 4 },
+  { id: 'pow2', name: '^2', desc: '累乗枠: 2乗', type: 'pow', val: 2 },
+  { id: 'pow3', name: '^3', desc: '累乗枠: 3乗(上限)', type: 'pow', val: 3 },
   { id: 'copy', name: '左コピー', desc: '左枠と同じ値', type: 'spec', spec: 'copy' },
-  { id: 'rng', name: '1~20', desc: 'ランダムな数値', type: 'spec', spec: 'rng' },
-  { id: 'echo', name: '隣共鳴', desc: '隣タワー出力の10%', type: 'spec', spec: 'echo' },
-  { id: 'add15', name: '+15', desc: '固定で15を加算', type: 'num', val: 15 }
+  { id: 'rng', name: '1~20', desc: 'ランダム数値', type: 'spec', spec: 'rng' },
+  { id: 'echo', name: '隣共鳴', desc: '隣タワー合計の25%', type: 'spec', spec: 'echo' }
 ];
 
 const SKILL_NODES = [
@@ -151,7 +149,7 @@ function saveMeta() { localStorage.setItem('hexFormulaMetaV3', JSON.stringify(me
 function getSkillLv(id) { return meta.skills[id] || 0; }
 
 let game = {
-  mode: 'normal', // 'normal' | 'endless'
+  mode: 'normal',
   autoWave: false,
   wave: 1, distance: 0, hp: 100, maxHp: 100, isWaveActive: false,
   speedMult: 1, mergeMode: false, mergeSelectIdx: null,
