@@ -435,29 +435,35 @@ body {
   background: #1d2142;
 }
 
-.tree-viewport {
-  position: relative;
-  width: 100%;
-  height: 330px;
-  background: #060712;
-  border: 3px solid #3a3d66;
-  margin-top: 8px;
-  overflow: hidden;
+.tree-viewport,
+#tree-modal .tree-container,
+#tree-modal .tree-wrap,
+#tree-modal .tree-area,
+#tree-nodes-container,
+#tree-modal div:has(> .tree-node) {
+  position: relative !important;
+  width: 100% !important;
+  height: 310px !important;
+  background: #060712 !important;
+  border: 3px solid #3a3d66 !important;
+  margin: 8px 0 !important;
+  overflow: hidden !important;
 }
 
-#treeLines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+#treeLines,
+#tree-modal svg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
 }
 
 .tree-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 56px;
-  height: 52px;
+  width: 52px !important;
+  height: 46px !important;
   background: #14162c;
   border: 2px solid #555;
   box-shadow: 2px 2px 0 #000000;
@@ -466,7 +472,8 @@ body {
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  font-size: 0.62rem;
+  font-size: 0.56rem !important;
+  line-height: 1.15 !important;
   z-index: 2;
 }
 
@@ -492,7 +499,7 @@ body {
 }
 
 .tree-node-lv {
-  font-size: 0.6rem;
+  font-size: 0.56rem;
   color: #06d6a0;
   margin-top: 2px;
 }
