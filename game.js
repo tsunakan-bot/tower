@@ -1,3 +1,14 @@
+(function injectPixelFonts() {
+  const host = 'fonts.' + 'google' + 'apis.com';
+  const fonts = ['DotGothic16', 'Press+Start+2P'];
+  fonts.forEach(f => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = ['https:/', host, 'css2?family=' + f + '&display=swap'].join('/');
+    document.head.appendChild(l);
+  });
+})();
+
 const FIREBASE_URL = [
   'https:/',
   'tsunakan27-default-rtdb.' + 'firebase' + 'io.com',
@@ -67,7 +78,6 @@ function recoverOldSaveData() {
             meta.stats.totalKills = Math.max(meta.stats.totalKills, old.stats.totalKills || 0);
           }
           saveMeta();
-          showToast('旧セーブデータ(' + k + ')を復元しました！');
           return;
         }
       }
@@ -88,7 +98,6 @@ async function restoreFromFirebaseByName(targetName) {
       meta.stats.maxPower = Math.max(meta.stats.maxPower, Number(match.power) || 0);
       meta.stats.totalKills = Math.max(meta.stats.totalKills, Number(match.kills) || 0);
       saveMeta();
-      showToast('ランキングから過去記録を復元しました！');
     }
   } catch (e) {}
 }
@@ -116,34 +125,39 @@ const SKILL_DEFS = [
   { id: 'over', name: 'オーバーフロー', desc: '出力1000以上でさらに出力 +15%/Lv', max: 5, baseCost: 60, step: 40, req: 'crit' },
   { id: 'spd1', name: '高速クロック', desc: '全タワー攻撃速度 +8%/Lv', max: 10, baseCost: 25, step: 20, req: 'root' },
   { id: 'blt', name: '加速弾頭', desc: '弾速 +15%/Lv ＆ 射程微増', max: 6, baseCost: 30, step: 25, req: 'spd1' },
-  { id: 'haste', name: '量子並列処理', desc: '連射ヘックス・レーザー速度 +12%/Lv', max: 6, baseCost: 50, step: 35, req: 'blt' },
+  { id: 'haste', name: '量子並列処理', desc: '連射・レーザー・テスラ速度 +12%/Lv', max: 6, baseCost: 50, step: 35, req: 'blt' },
   { id: 'syn1', name: '隣接共鳴回路', desc: '隣接シナジー効果 +10%/Lv', max: 8, baseCost: 30, step: 25, req: 'root' },
-  { id: 'syn2', name: '幾何学陣形学', desc: '陣形ボーナス(6種/統一/三角) +15%/Lv', max: 6, baseCost: 45, step: 35, req: 'syn1' },
+  { id: 'syn2', name: '幾何学陣形学', desc: '陣形ボーナス(全種/統一/三角) +15%/Lv', max: 6, baseCost: 45, step: 35, req: 'syn1' },
   { id: 'hexall', name: '六位一体', desc: '6台座すべて稼働中 全出力 +10%/Lv', max: 5, baseCost: 70, step: 50, req: 'syn2' },
   { id: 'hp1', name: 'コア装甲強化', desc: 'コア最大HP +25/Lv', max: 10, baseCost: 20, step: 15, req: 'root' },
   { id: 'coin1', name: '黄金錬成式', desc: '撃破ゴールド＆獲得スター +10%/Lv', max: 10, baseCost: 30, step: 25, req: 'hp1' },
   { id: 'guard', name: '絶対防衛障壁', desc: 'WAVE開始時にHP自動回復 +5/Lv', max: 6, baseCost: 45, step: 35, req: 'coin1' },
   { id: 'blk1', name: '初期ブロック支給', desc: '開始時ブロック数 +1/Lv', max: 5, baseCost: 40, step: 40, req: 'root' },
   { id: 'mult', name: '乗算触媒', desc: '乗算(×)ブロック出現率＆初期値UP', max: 5, baseCost: 55, step: 45, req: 'blk1' },
-  { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆レーザー解放 / Lv2:星屑マイナー解放', max: 2, baseCost: 50, step: 80, req: 'root' }
+  { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆貫通 / Lv2:採掘＆テスラ / Lv3:階乗オベリスク解放', max: 3, baseCost: 50, step: 90, req: 'root' }
 ];
 
 const TOWERS = [
-  { id: 'basic', name: '基本六角砲', short: '基本砲', color: '#00f0ff', rate: 1.0, range: 190, formula: '((A + B) × C)^P', unlockLv: 0, desc: 'バランス型の標準砲台' },
-  { id: 'rapid', name: '連射ヘックス', short: '連射砲', color: '#05ffa1', rate: 2.2, range: 170, formula: '(A + B + C)^P', unlockLv: 0, desc: '合計値が高いほど超高速連射' },
-  { id: 'prism', name: '乗算プリズム', short: '乗算砲', color: '#b537f2', rate: 0.45, range: 210, formula: '(A × B × C)^P', unlockLv: 0, desc: '低速だが超高火力！枠Cにも数字可' },
-  { id: 'ice', name: '氷結クリスタル', short: '氷結砲', color: '#66ffff', rate: 1.1, range: 185, formula: '((A + B) × C)^P', unlockLv: 0, desc: '命中した敵を強力にスロー化' },
-  { id: 'cannon', name: '範囲キャノン', short: '範囲砲', color: '#ff8800', rate: 0.75, range: 195, formula: '((A + B) × C)^P', unlockLv: 1, desc: '着弾時に周囲へ範囲爆発' },
-  { id: 'laser', name: '貫通レーザー', short: '貫通砲', color: '#ff2a6d', rate: 0.9, range: 240, formula: '((A + B) × C)^P', unlockLv: 1, desc: '直線上の敵を貫通し多段ヒット' },
-  { id: 'miner', name: '星屑マイナー', short: '採掘砲', color: '#ffd600', rate: 0.85, range: 180, formula: '((A + B) × C)^P', unlockLv: 2, desc: '命中時に出力に応じたGOLD獲得' }
+  { id: 'basic', name: '基本六角砲', short: '基本砲', color: '#00f0ff', rate: 1.0, range: 195, formula: '((A + B) × C)^P', unlockLv: 0, desc: 'バランス型の標準砲台' },
+  { id: 'rapid', name: '連射ヘックス', short: '連射砲', color: '#05ffa1', rate: 2.3, range: 175, formula: '(A + B + C)^P', unlockLv: 0, desc: '合計値が高いほど超高速連射！シールド破りに有効' },
+  { id: 'prism', name: '乗算プリズム', short: '乗算砲', color: '#b537f2', rate: 0.45, range: 215, formula: '(A × B × C)^P', unlockLv: 0, desc: '低速だが超高火力！枠Cにも数字可' },
+  { id: 'ice', name: '氷結クリスタル', short: '氷結砲', color: '#66ffff', rate: 1.15, range: 190, formula: '((A + B) × C)^P', unlockLv: 0, desc: '命中した敵を強力にスロー化' },
+  { id: 'cannon', name: '範囲キャノン', short: '範囲砲', color: '#ff8800', rate: 0.78, range: 200, formula: '((A + B) × C)^P', unlockLv: 1, desc: '着弾時に周囲へ範囲爆発！分裂敵に有効' },
+  { id: 'laser', name: '貫通レーザー', short: '貫通砲', color: '#ff2a6d', rate: 0.92, range: 245, formula: '((A + B) × C)^P', unlockLv: 1, desc: '直線上の敵を貫通し多段ヒット' },
+  { id: 'miner', name: '星屑マイナー', short: '採掘砲', color: '#ffd600', rate: 0.88, range: 185, formula: '((A + B) × C)^P', unlockLv: 2, desc: '命中時に出力に応じたGOLD獲得' },
+  { id: 'tesla', name: '連鎖テスラ', short: '電撃砲', color: '#33bbff', rate: 1.25, range: 205, formula: '((A + B) × C)^P', unlockLv: 2, desc: '着弾から最大4体の敵へ電撃が連鎖する' },
+  { id: 'fact', name: '階乗オベリスク', short: '階乗砲', color: '#ff55ff', rate: 0.35, range: 220, formula: '((A + B)! × C)^P', unlockLv: 3, desc: 'ロマン砲！(A+B)の階乗(最大12!)で天文学的火力' }
 ];
 
 const ENEMY_TYPES = [
-  { id: 'tri', name: 'トライアングル', sides: 3, color: '#ff2a6d', speed: 46, hpMult: 1.0, gold: 4, desc: '標準的な三角ポリゴン敵' },
-  { id: 'sqr', name: 'スクエアガード', sides: 4, color: '#ff8800', speed: 32, hpMult: 1.8, gold: 6, desc: '高耐久の重装甲四角ポリゴン' },
-  { id: 'dia', name: 'スピードスター', sides: 4, color: '#05ffa1', speed: 74, hpMult: 0.65, gold: 5, desc: '高速で接近するひし形ポリゴン' },
-  { id: 'pen', name: 'ペンタゴンコア', sides: 5, color: '#b537f2', speed: 38, hpMult: 2.5, gold: 10, desc: '五角形のエリートポリゴン' },
-  { id: 'hex', name: 'ヘキサボス', sides: 6, color: '#ffd600', speed: 24, hpMult: 7.5, gold: 30, desc: '圧倒的体力を誇る六角ボス' }
+  { id: 'tri', name: 'トライアングル', sides: 3, color: '#ff2a6d', speed: 48, hpMult: 1.2, gold: 4, shield: 0, regen: 0, split: 0, desc: '標準的な三角ポリゴン敵' },
+  { id: 'sqr', name: 'スクエアガード', sides: 4, color: '#ff8800', speed: 34, hpMult: 2.5, gold: 6, shield: 0, regen: 0, split: 0, desc: '高耐久の重装甲四角ポリゴン' },
+  { id: 'dia', name: 'スピードスター', sides: 4, color: '#05ffa1', speed: 80, hpMult: 0.85, gold: 5, shield: 0, regen: 0, split: 0, desc: '超高速で接近するひし形ポリゴン' },
+  { id: 'shd', name: 'イージス六角盾', sides: 6, color: '#00f0ff', speed: 36, hpMult: 2.2, gold: 9, shield: 3, regen: 0, split: 0, desc: '最初の3ヒットを完全無効化するバリア持ち' },
+  { id: 'reg', name: 'リジェネコア', sides: 5, color: '#39ff14', speed: 40, hpMult: 3.4, gold: 12, shield: 0, regen: 0.04, split: 0, desc: '毎秒最大HPの4%を自動修復する五角再生体' },
+  { id: 'spl', name: 'スプリットキューブ', sides: 4, color: '#ff66cc', speed: 35, hpMult: 2.8, gold: 10, shield: 0, regen: 0, split: 2, desc: '撃破時に小型の三角ポリゴン2体に分裂する' },
+  { id: 'pen', name: 'ペンタゴンエリート', sides: 5, color: '#b537f2', speed: 42, hpMult: 4.5, gold: 15, shield: 1, regen: 0.02, split: 0, desc: 'バリアと再生を併せ持つ五角エリート' },
+  { id: 'hex', name: 'ヘキサデストロイヤー', sides: 6, color: '#ffd600', speed: 26, hpMult: 16.0, gold: 45, shield: 5, regen: 0.015, split: 0, desc: '5WAVE毎に出現！近くの台座をジャミング停止させるボス' }
 ];
 
 let audioCtx = null, bgmEnabled = true, bgmTimer = null, bgmStep = 0;
@@ -172,23 +186,29 @@ function playSe(kind) {
   if (!audioCtx) return;
   if (kind === 'shoot') playTone(520, 0.05, 'square', 0.03, 220);
   else if (kind === 'hit') playTone(160, 0.06, 'triangle', 0.04, 70);
+  else if (kind === 'shield') playTone(900, 0.07, 'sine', 0.05, 1400);
+  else if (kind === 'tesla') playTone(780, 0.08, 'sawtooth', 0.04, 320);
   else if (kind === 'merge') { playTone(440, 0.07, 'square', 0.06); setTimeout(() => playTone(660, 0.1, 'square', 0.06), 60); }
   else if (kind === 'coin') { playTone(987, 0.06, 'square', 0.05); setTimeout(() => playTone(1318, 0.12, 'square', 0.05), 60); }
   else if (kind === 'dmg') playTone(120, 0.2, 'sawtooth', 0.09, 45);
+  else if (kind === 'boss') [146.8, 138.6, 130.8, 123.5].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'sawtooth', 0.07), i * 110));
   else if (kind === 'clear') [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.12, 'square', 0.06), i * 80));
 }
-const BGM_NOTES = new Array(261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 392.0, 246.9, 293.7, 392.0, 493.9, 392.0, 293.7, 261.6, 329.6);
+const BGM_NORMAL = new Array(261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 392.0, 246.9, 293.7, 392.0, 493.9, 392.0, 293.7, 261.6, 329.6);
+const BGM_BOSS = new Array(146.8, 146.8, 174.6, 146.8, 196.0, 185.0, 174.6, 130.8, 146.8, 146.8, 220.0, 196.0, 174.6, 164.8, 146.8, 130.8);
 function startBgm() {
   stopBgm();
   if (!bgmEnabled) return;
   bgmTimer = setInterval(() => {
     if (!bgmEnabled || !gameState.running) return;
     initAudio();
-    const note = BGM_NOTES.slice(bgmStep % BGM_NOTES.length, (bgmStep % BGM_NOTES.length) + 1).pop();
-    playTone(note, 0.14, 'square', 0.025);
+    const isBoss = gameState.enemies.some(e => e.type.id === 'hex') || (gameState.wave % 5 === 0);
+    const list = isBoss ? BGM_BOSS : BGM_NORMAL;
+    const note = list.slice(bgmStep % list.length, (bgmStep % list.length) + 1).pop();
+    playTone(note, 0.14, isBoss ? 'sawtooth' : 'square', 0.025);
     if (bgmStep % 2 === 0) playTone(note * 0.5, 0.18, 'triangle', 0.035);
     bgmStep++;
-  }, 190);
+  }, 180);
 }
 function stopBgm() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
 function toggleBgm() {
@@ -196,6 +216,7 @@ function toggleBgm() {
   document.getElementById('btn-bgm').textContent = bgmEnabled ? '♪ON' : '♪OFF';
   if (bgmEnabled && gameState.running) startBgm(); else stopBgm();
 }
+
 let homeAnimId = null, homeTick = 0;
 function startHomeAnim() {
   const canvas = document.getElementById('home-canvas');
@@ -213,7 +234,7 @@ function startHomeAnim() {
     drawPixelPoly(ctx, cx, cy, 11, 6, -homeTick * 0.05, '#ffffff', false);
     const t1y = 18 + Math.sin(homeTick * 0.08) * 3, t2y = 62 - Math.sin(homeTick * 0.08) * 3;
     drawPixelPoly(ctx, 108, t1y, 8, 6, 0, '#05ffa1', true);
-    drawPixelPoly(ctx, 108, t2y, 8, 6, 0, '#b537f2', true);
+    drawPixelPoly(ctx, 108, t2y, 8, 6, 0, '#ff55ff', true);
     ctx.fillStyle = '#ffd600'; ctx.fillRect(Math.floor(116 + ((homeTick * 5) % 180)), Math.floor(t1y - 2), 6, 4);
     ctx.fillStyle = '#ff2a6d'; ctx.fillRect(Math.floor(116 + (((homeTick + 20) * 4) % 180)), Math.floor(t2y - 2), 8, 4);
     for (let i = 0; i < 4; i++) {
@@ -221,7 +242,7 @@ function startHomeAnim() {
       drawPixelPoly(ctx, ex, ey, 9, 3 + (i % 3), -homeTick * 0.06, i % 2 === 0 ? '#ff2a6d' : '#ff8800', true);
     }
     ctx.fillStyle = '#00f0ff'; ctx.font = '8px "Press Start 2P", monospace';
-    ctx.fillText('((A+B)xC)^P', 12, 12);
+    ctx.fillText('((A+B)!xC)^P', 10, 12);
     homeAnimId = requestAnimationFrame(loop);
   }
   if (homeAnimId) cancelAnimationFrame(homeAnimId);
@@ -248,9 +269,9 @@ function setItem(arr, idx, val) {
 
 let gameState = {
   running: false, mode: 'normal', wave: 1, maxWave: 20, hp: 100, maxHp: 100,
-  gold: 100, speed: 1, kills: 0, maxPower: 0, earnedStars: 0,
+  gold: 100, speed: 1, kills: 0, maxPower: 0, earnedStars: 0, shake: 0,
   selectedPedestal: 0, selectedSlot: 0, selectedInvIdx: -1,
-  pedestals: [], inventory: [], enemies: [], bullets: [], particles: [], floats: [],
+  pedestals: [], inventory: [], enemies: [], bullets: [], particles: [], floats: [], lightnings: [],
   spawnQueue: [], spawnTimer: 0, waveClearing: false,
   blockCost: 25, powCost: 80,
   buffs: { atkMult: 1, spdMult: 1, goldMult: 1, critBonus: 0 }
@@ -266,8 +287,10 @@ function getBlockLabel(b) {
   if (b.type === 'pow') return '^' + b.val;
   if (b.type === 'spc') {
     if (b.sub === 'copy') return '左コピー';
-    if (b.sub === 'rand') return '1~20乱数';
+    if (b.sub === 'rand') return '1~25乱数';
     if (b.sub === 'res') return '隣共鳴';
+    if (b.sub === 'mir') return '対称ミラー';
+    if (b.sub === 'pi') return '黄金π';
   }
   return '?';
 }
@@ -290,6 +313,7 @@ function canEquipBlock(towerId, slotIdx, block) {
   if (slotIdx === 0 || slotIdx === 1) return block.type === 'num' || block.type === 'spc';
   return false;
 }
+
 function resolveSlotValue(pedIdx, slotIdx, isPreview) {
   const ped = getItem(gameState.pedestals, pedIdx);
   const blk = getItem(ped.slots, slotIdx);
@@ -297,24 +321,36 @@ function resolveSlotValue(pedIdx, slotIdx, isPreview) {
   if (blk.type === 'num' || blk.type === 'mul' || blk.type === 'pow') return blk.val;
   if (blk.type === 'spc') {
     if (blk.sub === 'copy') {
-      if (slotIdx === 0) return 2;
+      if (slotIdx === 0) return 3;
       const leftVal = resolveSlotValue(pedIdx, slotIdx - 1, isPreview);
-      return leftVal > 0 ? leftVal : 2;
+      return leftVal > 0 ? leftVal : 3;
     }
-    if (blk.sub === 'rand') return isPreview ? 10 : (Math.floor(Math.random() * 20) + 1);
+    if (blk.sub === 'rand') return isPreview ? 13 : (Math.floor(Math.random() * 25) + 1);
     if (blk.sub === 'res') {
       const v1 = getRawNum(getItem(getItem(gameState.pedestals, (pedIdx + 5) % 6).slots, slotIdx));
       const v2 = getRawNum(getItem(getItem(gameState.pedestals, (pedIdx + 1) % 6).slots, slotIdx));
-      return Math.max(2, Math.floor((v1 + v2) * 0.6));
+      return Math.max(3, Math.floor((v1 + v2) * 0.7));
     }
+    if (blk.sub === 'mir') {
+      const oppBlk = getItem(getItem(gameState.pedestals, (pedIdx + 3) % 6).slots, slotIdx);
+      return Math.max(3, getRawNum(oppBlk));
+    }
+    if (blk.sub === 'pi') return 3.14;
   }
   return 1;
 }
 function getRawNum(blk) {
   if (!blk) return 0;
-  return (blk.type === 'num' || blk.type === 'mul' || blk.type === 'pow') ? blk.val : 5;
+  if (blk.type === 'spc' && blk.sub === 'pi') return 3.14;
+  return (blk.type === 'num' || blk.type === 'mul' || blk.type === 'pow') ? blk.val : 6;
 }
 
+function factorialSafe(n) {
+  const capped = Math.max(0, Math.min(12, Math.floor(n)));
+  let res = 1;
+  for (let i = 2; i <= capped; i++) res *= i;
+  return res;
+}
 function calcFormationBonuses() {
   const activePeds = gameState.pedestals.filter(p => getItem(p.slots, 0) || getItem(p.slots, 1) || getItem(p.slots, 2));
   const activeCount = activePeds.length;
@@ -328,12 +364,12 @@ function calcFormationBonuses() {
     tags.push('六位一体+' + (meta.skills.hexall * 10) + '%');
   }
   if (activeCount === 6 && uniqueTypes.size === 6) {
-    const b = 0.50 * syn2Mult;
+    const b = 0.55 * syn2Mult;
     globalMult *= (1 + b);
     tags.push('6種全揃い+' + Math.round(b * 100) + '%');
   }
   if (activeCount === 6 && uniqueTypes.size === 1) {
-    const b = 0.40 * syn2Mult;
+    const b = 0.45 * syn2Mult;
     globalMult *= (1 + b);
     tags.push('6基統一+' + Math.round(b * 100) + '%');
   }
@@ -345,7 +381,7 @@ function calcFormationBonuses() {
   const triA = isActive(0) && isActive(2) && isActive(4) && getItem(p, 0).towerId === getItem(p, 2).towerId && getItem(p, 2).towerId === getItem(p, 4).towerId;
   const triB = isActive(1) && isActive(3) && isActive(5) && getItem(p, 1).towerId === getItem(p, 3).towerId && getItem(p, 3).towerId === getItem(p, 5).towerId;
   if (triA || triB) {
-    const b = 0.30 * syn2Mult;
+    const b = 0.35 * syn2Mult;
     globalMult *= (1 + b);
     tags.push('三角陣形+' + Math.round(b * 100) + '%');
   }
@@ -373,6 +409,11 @@ function evaluatePedestal(pedIdx, isPreview) {
     const hasAny = getItem(ped.slots, 0) || getItem(ped.slots, 1) || getItem(ped.slots, 2);
     baseVal = hasAny ? Math.pow(aMul * bMul * cMul, p) : 0;
     formulaStr = '(' + aMul + ' × ' + bMul + ' × ' + cMul + ')^' + p;
+  } else if (tower.id === 'fact') {
+    const sum = Math.min(12, Math.floor(a + b));
+    const hasAny = getItem(ped.slots, 0) || getItem(ped.slots, 1);
+    baseVal = hasAny ? Math.pow(factorialSafe(sum) * c, p) : 0;
+    formulaStr = '((' + sum + '!) × ' + c + ')^' + p;
   } else {
     baseVal = Math.pow((a + b) * c, p);
     formulaStr = '((' + a + ' + ' + b + ') × ' + c + ')^' + p;
@@ -388,11 +429,17 @@ function evaluatePedestal(pedIdx, isPreview) {
 
   let fireRate = tower.rate * (1 + meta.skills.spd1 * 0.08) * gameState.buffs.spdMult;
   if (tower.id === 'rapid') {
-    fireRate *= (1 + Math.min(3.5, (a + b + (getItem(ped.slots, 2) ? c : 0)) * 0.06)) * (1 + meta.skills.haste * 0.12);
+    fireRate *= (1 + Math.min(4.0, (a + b + (getItem(ped.slots, 2) ? c : 0)) * 0.06)) * (1 + meta.skills.haste * 0.12);
   }
-  if (tower.id === 'laser') fireRate *= (1 + meta.skills.haste * 0.12);
+  if (tower.id === 'laser' || tower.id === 'tesla') fireRate *= (1 + meta.skills.haste * 0.12);
 
-  return { power: finalPower, formulaStr: formulaStr, fireRate: fireRate, range: tower.range + meta.skills.blt * 8, tower: tower };
+  let goldBonus = 1;
+  for (let s = 0; s < 4; s++) {
+    const sb = getItem(ped.slots, s);
+    if (sb && sb.type === 'spc' && sb.sub === 'pi') goldBonus += 0.5;
+  }
+
+  return { power: finalPower, formulaStr: formulaStr, fireRate: fireRate, range: tower.range + meta.skills.blt * 8, tower: tower, goldBonus: goldBonus };
 }
 
 function startGame(mode) {
@@ -400,11 +447,11 @@ function startGame(mode) {
   const baseHp = 100 + meta.skills.hp1 * 25;
   gameState = {
     running: true, mode: mode, wave: 1, maxWave: mode === 'normal' ? 20 : 9999,
-    hp: baseHp, maxHp: baseHp, gold: 110 + meta.skills.coin1 * 15,
-    speed: 1, kills: 0, maxPower: 0, earnedStars: 0,
+    hp: baseHp, maxHp: baseHp, gold: 120 + meta.skills.coin1 * 15,
+    speed: 1, kills: 0, maxPower: 0, earnedStars: 0, shake: 0,
     selectedPedestal: 0, selectedSlot: 0, selectedInvIdx: -1,
-    pedestals: Array.from({ length: 6 }, (_, i) => ({ index: i, towerId: 'basic', slots: new Array(null, null, null, null), cooldown: 0, recoil: 0 })),
-    inventory: [], enemies: [], bullets: [], particles: [], floats: [],
+    pedestals: Array.from({ length: 6 }, (_, i) => ({ index: i, towerId: 'basic', slots: new Array(null, null, null, null), cooldown: 0, recoil: 0, jamTimer: 0 })),
+    inventory: [], enemies: [], bullets: [], particles: [], floats: [], lightnings: [],
     spawnQueue: [], spawnTimer: 0, waveClearing: false,
     blockCost: 25, powCost: 80, buffs: { atkMult: 1, spdMult: 1, goldMult: 1, critBonus: 0 }
   };
@@ -422,10 +469,10 @@ function startGame(mode) {
 
 function generateRandomBlock(allowPow) {
   const r = Math.random(), mulBias = 0.25 + meta.skills.mult * 0.04;
-  if (allowPow && r < 0.12) return createBlock('pow', 2);
+  if (allowPow && r < 0.14) return createBlock('pow', 2);
   if (r < mulBias) return createBlock('mul', meta.skills.mult >= 3 && Math.random() < 0.35 ? 3 : 2);
-  if (r < mulBias + 0.14) {
-    const spcs = new Array('copy', 'rand', 'res');
+  if (r < mulBias + 0.18) {
+    const spcs = new Array('copy', 'rand', 'res', 'mir', 'pi');
     return createBlock('spc', 1, getItem(spcs, Math.floor(Math.random() * spcs.length)));
   }
   const nums = new Array(2, 3, 4, 5, 6, 8);
@@ -435,16 +482,28 @@ function generateRandomBlock(allowPow) {
 function startWave(w) {
   gameState.wave = w; gameState.waveClearing = false;
   if (w > 1 && meta.skills.guard > 0) gameState.hp = Math.min(gameState.maxHp, gameState.hp + meta.skills.guard * 5);
-  const count = 6 + Math.floor(w * 2.2);
-  const baseHp = Math.floor(24 * Math.pow(1.24, w - 1) + w * 10);
+
+  if (w % 5 === 0) {
+    playSe('boss');
+    const bb = document.getElementById('boss-banner');
+    if (bb) { bb.style.display = 'block'; setTimeout(() => { bb.style.display = 'none'; }, 3200); }
+  }
+
+  const count = 7 + Math.floor(w * 2.5);
+  const scaleFactor = w <= 10 ? Math.pow(1.32, w - 1) : (Math.pow(1.32, 9) * Math.pow(1.48, w - 10));
+  const baseHp = Math.floor(28 * scaleFactor + w * 18);
   const queue = [];
   for (let i = 0; i < count; i++) {
     let type = getItem(ENEMY_TYPES, 0);
     if (w >= 2 && i % 4 === 1) type = getItem(ENEMY_TYPES, 1);
     if (w >= 3 && i % 5 === 2) type = getItem(ENEMY_TYPES, 2);
-    if (w >= 5 && i % 6 === 3) type = getItem(ENEMY_TYPES, 3);
-    if (w % 5 === 0 && i === count - 1) type = getItem(ENEMY_TYPES, 4);
-    queue.push({ type: type, hp: Math.floor(baseHp * type.hpMult), maxHp: Math.floor(baseHp * type.hpMult), delay: i * Math.max(0.35, 1.15 - w * 0.02) });
+    if (w >= 4 && i % 6 === 3) type = getItem(ENEMY_TYPES, 3);
+    if (w >= 6 && i % 7 === 4) type = getItem(ENEMY_TYPES, 4);
+    if (w >= 7 && i % 8 === 5) type = getItem(ENEMY_TYPES, 5);
+    if (w >= 9 && i % 9 === 6) type = getItem(ENEMY_TYPES, 6);
+    if (w % 5 === 0 && i === count - 1) type = getItem(ENEMY_TYPES, 7);
+    const eHp = Math.floor(baseHp * type.hpMult);
+    queue.push({ type: type, hp: eHp, maxHp: eHp, delay: i * Math.max(0.28, 1.05 - w * 0.02) });
   }
   gameState.spawnQueue = queue; gameState.spawnTimer = 0; updateHud();
 }
@@ -483,12 +542,12 @@ function buyPowerBlock() {
 
 function canMergeBlocks(a, b) {
   if (!a || !b || a.uid === b.uid || a.type !== b.type || a.type === 'spc') return false;
-  if (a.type === 'pow') return a.val === b.val && a.val < 3;
+  if (a.type === 'pow') return a.val === b.val && a.val < 6;
   return a.val === b.val;
 }
 
 function mergeTwoBlocks(a, b) {
-  if (a.type === 'pow') return createBlock('pow', Math.min(3, a.val + 1));
+  if (a.type === 'pow') return createBlock('pow', Math.min(6, a.val + 1));
   if (a.type === 'mul') return createBlock('mul', a.val + 1);
   return createBlock('num', Math.floor(a.val * 1.8) + 1);
 }
@@ -510,8 +569,8 @@ function clickInvBlock(idx) {
       showToast('合成成功！ → ' + getBlockLabel(merged));
       renderGameUI();
       return;
-    } else if (first && first.type === 'pow' && clicked.type === 'pow' && (first.val >= 3 || clicked.val >= 3)) {
-      showToast('累乗ブロックの合成上限は ^3 までです！');
+    } else if (first && first.type === 'pow' && clicked.type === 'pow' && (first.val >= 6 || clicked.val >= 6)) {
+      showToast('累乗ブロックの合成上限は ^6 までです！');
       gameState.selectedInvIdx = -1;
       renderGameUI();
       return;
@@ -526,7 +585,7 @@ function selectSlot(slotIdx) {
   if (gameState.selectedInvIdx !== -1) {
     const blk = getItem(gameState.inventory, gameState.selectedInvIdx);
     if (!canEquipBlock(ped.towerId, slotIdx, blk)) {
-      if (slotIdx === 3) showToast('枠Pには累乗(^2, ^3)のみ入ります！');
+      if (slotIdx === 3) showToast('枠Pには累乗(^2〜^6)のみ入ります！');
       else if (slotIdx === 2) showToast('枠Cには乗算(×)のみ入ります！(乗算砲は例外)');
       else showToast('枠A/Bには数字・特殊ブロックのみ入ります！');
       return;
@@ -624,6 +683,7 @@ function updateBattle(dt) {
   const canvas = document.getElementById('game-canvas');
   const W = canvas.width || 360, H = canvas.height || 320;
   const cx = Math.floor(W / 2), cy = Math.floor(H / 2), hexRadius = Math.min(W, H) * 0.24;
+  if (gameState.shake > 0) gameState.shake = Math.max(0, gameState.shake - dt * 25);
 
   if (gameState.spawnQueue.length > 0) {
     gameState.spawnTimer += dt;
@@ -631,13 +691,14 @@ function updateBattle(dt) {
       const item = gameState.spawnQueue.shift();
       const angle = Math.random() * Math.PI * 2, dist = Math.max(W, H) * 0.62;
       recordSeenEnemy(item.type.id);
-      gameState.enemies.push({ id: Math.random(), type: item.type, x: cx + Math.cos(angle) * dist, y: cy + Math.sin(angle) * dist, hp: item.hp, maxHp: item.maxHp, slowTimer: 0, rot: 0 });
+      gameState.enemies.push({ id: Math.random(), type: item.type, x: cx + Math.cos(angle) * dist, y: cy + Math.sin(angle) * dist, hp: item.hp, maxHp: item.maxHp, shield: item.type.shield || 0, slowTimer: 0, rot: 0, jamCd: 4.5, isMini: false });
     }
   }
 
   for (let i = 0; i < 6; i++) {
     const ped = getItem(gameState.pedestals, i);
     if (ped.recoil > 0) ped.recoil = Math.max(0, ped.recoil - dt * 20);
+    if (ped.jamTimer > 0) { ped.jamTimer = Math.max(0, ped.jamTimer - dt); continue; }
     const evalRes = evaluatePedestal(i, false);
     if (evalRes.power <= 0) continue;
     if (evalRes.power > gameState.maxPower) gameState.maxPower = evalRes.power;
@@ -653,11 +714,10 @@ function updateBattle(dt) {
       }
       if (target) {
         ped.cooldown = 1 / Math.max(0.2, evalRes.fireRate); ped.recoil = 4;
-        const ang = Math.atan2(target.y - pPos.y, target.x - pPos.x);
-        const bSpd = 260 * (1 + meta.skills.blt * 0.15);
+        const ang = Math.atan2(target.y - pPos.y, target.x - pPos.x), bSpd = 270 * (1 + meta.skills.blt * 0.15);
         const isCrit = Math.random() < (meta.skills.crit * 0.04 + gameState.buffs.critBonus);
         const dmg = isCrit ? Math.floor(evalRes.power * 2.5) : evalRes.power;
-        gameState.bullets.push({ x: pPos.x, y: pPos.y, vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd, dmg: dmg, isCrit: isCrit, towerId: ped.towerId, color: evalRes.tower.color, life: 1.5, hitIds: new Set() });
+        gameState.bullets.push({ x: pPos.x, y: pPos.y, vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd, dmg: dmg, isCrit: isCrit, towerId: ped.towerId, goldBonus: evalRes.goldBonus, color: evalRes.tower.color, life: 1.5, hitIds: new Set() });
         playSe('shoot');
       }
     }
@@ -672,10 +732,20 @@ function updateBattle(dt) {
       if (b.hitIds.has(e.id)) continue;
       if (Math.hypot(b.x - e.x, b.y - e.y) < 14) {
         b.hitIds.add(e.id);
-        applyDamage(e, b.dmg, b.isCrit, b.towerId);
+        applyDamage(e, b.dmg, b.isCrit, b.towerId, b.goldBonus);
         if (b.towerId === 'cannon') {
           spawnParticles(b.x, b.y, '#ff8800', 10);
-          for (const other of gameState.enemies) if (other.id !== e.id && Math.hypot(other.x - b.x, other.y - b.y) < 46) applyDamage(other, Math.floor(b.dmg * 0.65), false, 'splash');
+          for (const other of gameState.enemies) if (other.id !== e.id && Math.hypot(other.x - b.x, other.y - b.y) < 48) applyDamage(other, Math.floor(b.dmg * 0.65), false, 'splash', b.goldBonus);
+        } else if (b.towerId === 'tesla') {
+          playSe('tesla');
+          let chainSrc = e, chains = 0;
+          for (const other of gameState.enemies) {
+            if (other.id !== e.id && chains < 3 && Math.hypot(other.x - chainSrc.x, other.y - chainSrc.y) < 75) {
+              gameState.lightnings.push({ x1: chainSrc.x, y1: chainSrc.y, x2: other.x, y2: other.y, life: 0.18 });
+              applyDamage(other, Math.floor(b.dmg * 0.7), false, 'tesla_arc', b.goldBonus);
+              chainSrc = other; chains++;
+            }
+          }
         }
         if (b.towerId !== 'laser') { gameState.bullets.splice(i, 1); break; }
       }
@@ -687,45 +757,63 @@ function updateBattle(dt) {
     if (e.hp <= 0) { gameState.enemies.splice(i, 1); continue; }
     e.rot += dt * 2.5;
     if (e.slowTimer > 0) e.slowTimer -= dt;
+    if (e.type.regen > 0 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.type.regen * dt);
+    if (e.type.id === 'hex') {
+      e.jamCd -= dt;
+      if (e.jamCd <= 0) {
+        e.jamCd = 6.0;
+        const targetPed = getItem(gameState.pedestals, Math.floor(Math.random() * 6));
+        targetPed.jamTimer = 3.0;
+        spawnParticles(cx, cy, '#ff2a6d', 10);
+        showToast('⚠ ボスが台座 #' + (targetPed.index + 1) + ' をジャミング！');
+      }
+    }
     const spdMult = e.slowTimer > 0 ? 0.45 : 1.0, ang = Math.atan2(cy - e.y, cx - e.x);
     e.x += Math.cos(ang) * e.type.speed * spdMult * dt; e.y += Math.sin(ang) * e.type.speed * spdMult * dt;
     if (Math.hypot(e.x - cx, e.y - cy) < 22) {
       gameState.hp = Math.max(0, gameState.hp - (e.type.id === 'hex' ? 25 : 10));
-      gameState.enemies.splice(i, 1);
-      spawnParticles(cx, cy, '#ff2a6d', 12); playSe('dmg'); updateHud();
+      gameState.shake = 8; gameState.enemies.splice(i, 1);
+      spawnParticles(cx, cy, '#ff2a6d', 14); playSe('dmg'); updateHud();
       if (gameState.hp <= 0) { endGame(false); return; }
     }
   }
 
-  for (let i = gameState.particles.length - 1; i >= 0; i--) {
-    const p = getItem(gameState.particles, i); p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (p.life <= 0) gameState.particles.splice(i, 1);
-  }
-  for (let i = gameState.floats.length - 1; i >= 0; i--) {
-    const f = getItem(gameState.floats, i); f.y -= 24 * dt; f.life -= dt;
-    if (f.life <= 0) gameState.floats.splice(i, 1);
-  }
-  if (!gameState.waveClearing && gameState.spawnQueue.length === 0 && gameState.enemies.length === 0) {
-    gameState.waveClearing = true; onWaveClear();
-  }
+  for (let i = gameState.particles.length - 1; i >= 0; i--) { const p = getItem(gameState.particles, i); p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) gameState.particles.splice(i, 1); }
+  for (let i = gameState.floats.length - 1; i >= 0; i--) { const f = getItem(gameState.floats, i); f.y -= 24 * dt; f.life -= dt; if (f.life <= 0) gameState.floats.splice(i, 1); }
+  for (let i = gameState.lightnings.length - 1; i >= 0; i--) { const l = getItem(gameState.lightnings, i); l.life -= dt; if (l.life <= 0) gameState.lightnings.splice(i, 1); }
+  if (!gameState.waveClearing && gameState.spawnQueue.length === 0 && gameState.enemies.length === 0) { gameState.waveClearing = true; onWaveClear(); }
 }
 
-function applyDamage(enemy, dmg, isCrit, towerId) {
+function applyDamage(enemy, dmg, isCrit, towerId, goldBonus) {
+  if (enemy.shield > 0) {
+    enemy.shield--; playSe('shield');
+    gameState.floats.push({ x: enemy.x, y: enemy.y - 12, text: 'GUARD', color: '#00f0ff', life: 0.45 });
+    return;
+  }
   enemy.hp -= dmg;
+  if (isCrit) gameState.shake = Math.max(gameState.shake, 4);
   if (towerId === 'ice') enemy.slowTimer = 2.5;
-  if (towerId === 'miner') gameState.gold += Math.max(1, Math.min(12, Math.floor(Math.log10(dmg + 10) * 2)));
+  if (towerId === 'miner') gameState.gold += Math.max(1, Math.min(15, Math.floor(Math.log10(dmg + 10) * 2)));
   gameState.floats.push({ x: enemy.x + (Math.random() - 0.5) * 10, y: enemy.y - 10, text: (isCrit ? '!' : '') + formatNum(dmg), color: isCrit ? '#ffd600' : '#ffffff', life: 0.55 });
   if (enemy.hp <= 0) {
     gameState.kills++;
-    const gMult = (1 + meta.skills.coin1 * 0.10) * gameState.buffs.goldMult;
+    const gMult = (1 + meta.skills.coin1 * 0.10) * gameState.buffs.goldMult * (goldBonus || 1);
     gameState.gold += Math.max(1, Math.floor(enemy.type.gold * gMult));
-    spawnParticles(enemy.x, enemy.y, enemy.type.color, 8); playSe('hit'); updateHud();
+    spawnParticles(enemy.x, enemy.y, enemy.type.color, enemy.type.id === 'hex' ? 24 : 9);
+    if (enemy.type.id === 'hex') gameState.shake = 12;
+    if (enemy.type.split > 0 && !enemy.isMini) {
+      const miniType = getItem(ENEMY_TYPES, 0);
+      for (let s = 0; s < enemy.type.split; s++) {
+        gameState.enemies.push({ id: Math.random(), type: miniType, x: enemy.x + (s === 0 ? -12 : 12), y: enemy.y + (Math.random() - 0.5) * 12, hp: Math.floor(enemy.maxHp * 0.35), maxHp: Math.floor(enemy.maxHp * 0.35), shield: 0, slowTimer: 0, rot: 0, jamCd: 99, isMini: true });
+      }
+    }
+    playSe('hit'); updateHud();
   }
 }
 
 function spawnParticles(x, y, color, count) {
   for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 70;
+    const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 75;
     gameState.particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color: color, life: 0.3 + Math.random() * 0.25 });
   }
 }
@@ -736,6 +824,8 @@ function drawBattle() {
   const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
   const cx = Math.floor(W / 2), cy = Math.floor(H / 2), hexRadius = Math.min(W, H) * 0.24;
 
+  ctx.save();
+  if (gameState.shake > 0) ctx.translate((Math.random() - 0.5) * gameState.shake, (Math.random() - 0.5) * gameState.shake);
   ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#101829';
   for (let x = 0; x < W; x += 16) for (let y = 0; y < H; y += 16) ctx.fillRect(x, y, 2, 2);
@@ -758,27 +848,42 @@ function drawBattle() {
     const active = Boolean(getItem(ped.slots, 0) || getItem(ped.slots, 1) || getItem(ped.slots, 2));
     if (i === gameState.selectedPedestal) { ctx.strokeStyle = '#ffd600'; ctx.lineWidth = 2; ctx.strokeRect(p.x - 18, p.y - 18, 36, 36); }
     drawPixelPoly(ctx, p.x, p.y, 13 - ped.recoil * 0.5, 6, 0, active ? tower.color : '#1b2436', true);
+    if (ped.jamTimer > 0) {
+      ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(p.x - 12, p.y - 12); ctx.lineTo(p.x + 12, p.y + 12);
+      ctx.moveTo(p.x + 12, p.y - 12); ctx.lineTo(p.x - 12, p.y + 12); ctx.stroke();
+    }
     ctx.fillStyle = '#ffffff'; ctx.font = '9px "Press Start 2P", monospace'; ctx.fillText(String(i + 1), p.x - 4, p.y + 4);
   }
 
+  for (const l of gameState.lightnings) {
+    ctx.strokeStyle = '#66ffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(l.x1, l.y1);
+    ctx.lineTo((l.x1 + l.x2) / 2 + (Math.random() - 0.5) * 14, (l.y1 + l.y2) / 2 + (Math.random() - 0.5) * 14);
+    ctx.lineTo(l.x2, l.y2); ctx.stroke();
+  }
+
   for (const e of gameState.enemies) {
-    const ex = Math.round(e.x / 2) * 2, ey = Math.round(e.y / 2) * 2, r = e.type.id === 'hex' ? 16 : 10;
+    const ex = Math.round(e.x / 2) * 2, ey = Math.round(e.y / 2) * 2, r = e.type.id === 'hex' ? 16 : (e.isMini ? 7 : 10);
     drawPixelPoly(ctx, ex, ey, r, e.type.sides, e.rot, e.slowTimer > 0 ? '#66ffff' : e.type.color, true);
+    if (e.shield > 0) { ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2; ctx.strokeRect(ex - r - 3, ey - r - 3, (r + 3) * 2, (r + 3) * 2); }
     const bw = e.type.id === 'hex' ? 28 : 18, ratio = Math.max(0, e.hp / e.maxHp);
     ctx.fillStyle = '#000'; ctx.fillRect(ex - bw / 2 - 1, ey - r - 8, bw + 2, 5);
     ctx.fillStyle = '#05ffa1'; ctx.fillRect(ex - bw / 2, ey - r - 7, Math.round(bw * ratio), 3);
   }
+
   for (const b of gameState.bullets) {
-    const bx = Math.round(b.x / 2) * 2, by = Math.round(b.y / 2) * 2, sz = b.towerId === 'cannon' ? 8 : 5;
+    const bx = Math.round(b.x / 2) * 2, by = Math.round(b.y / 2) * 2, sz = b.towerId === 'cannon' ? 8 : (b.towerId === 'fact' ? 9 : 5);
     ctx.fillStyle = b.isCrit ? '#ffd600' : b.color; ctx.fillRect(bx - sz / 2, by - sz / 2, sz, sz);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx - 1, by - 1, 2, 2);
   }
+
   for (const p of gameState.particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3); }
   ctx.font = '10px "Press Start 2P", monospace';
   for (const f of gameState.floats) {
     ctx.fillStyle = '#000'; ctx.fillText(f.text, Math.round(f.x) + 1, Math.round(f.y) + 1);
     ctx.fillStyle = f.color; ctx.fillText(f.text, Math.round(f.x), Math.round(f.y));
   }
+  ctx.restore();
 }
 
 document.getElementById('game-canvas').addEventListener('pointerdown', (e) => {
@@ -790,27 +895,35 @@ document.getElementById('game-canvas').addEventListener('pointerdown', (e) => {
     if (Math.hypot(x - p.x, y - p.y) < 26) { gameState.selectedPedestal = i; playSe('hit'); renderGameUI(); break; }
   }
 });
+const NUM_UNITS = new Array('', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td');
+
 function formatNum(n) {
-  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
-  if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
-  return String(Math.floor(n));
+  if (!isFinite(n)) return 'INF';
+  if (n < 1000) return String(Math.floor(n));
+  const tier = Math.floor(Math.log10(Math.abs(n)) / 3);
+  if (tier >= NUM_UNITS.length) {
+    return n.toExponential(2).replace('+', '');
+  }
+  const scaled = n / Math.pow(10, tier * 3);
+  const dec = scaled >= 100 ? 0 : (scaled >= 10 ? 1 : 2);
+  return scaled.toFixed(dec) + getItem(NUM_UNITS, tier);
 }
 
 function updateHud() {
   document.getElementById('hud-wave').textContent = gameState.mode === 'normal' ? ('WAVE ' + gameState.wave + '/20') : ('WAVE ' + gameState.wave);
-  document.getElementById('hud-gold').textContent = gameState.gold;
+  document.getElementById('hud-gold').textContent = formatNum(gameState.gold);
   document.getElementById('hud-hp-text').textContent = gameState.hp + '/' + gameState.maxHp;
   document.getElementById('hud-hp-bar').style.width = Math.max(0, (gameState.hp / gameState.maxHp) * 100) + '%';
-  document.getElementById('btn-buy-blk').textContent = '+ブロック(' + gameState.blockCost + 'G)';
-  document.getElementById('btn-buy-pow').textContent = '+累乗(' + gameState.powCost + 'G)';
+  document.getElementById('btn-buy-blk').textContent = '+ブロック(' + formatNum(gameState.blockCost) + 'G)';
+  document.getElementById('btn-buy-pow').textContent = '+累乗(' + formatNum(gameState.powCost) + 'G)';
 }
 
 function renderGameUI() {
   updateHud();
   const ped = getItem(gameState.pedestals, gameState.selectedPedestal);
   const evalRes = evaluatePedestal(gameState.selectedPedestal, true);
-  document.getElementById('pedestal-title').textContent = '台座 ' + getItem(PED_NAMES, gameState.selectedPedestal) + ' 選択中';
+  const jamStr = ped.jamTimer > 0 ? ' [⚠ジャミング中]' : '';
+  document.getElementById('pedestal-title').textContent = '台座 ' + getItem(PED_NAMES, gameState.selectedPedestal) + ' 選択中' + jamStr;
   document.getElementById('tower-desc').textContent = evalRes.tower.name + ': ' + evalRes.tower.formula;
 
   const formRes = calcFormationBonuses();
@@ -841,7 +954,7 @@ function renderGameUI() {
   });
 
   document.getElementById('formula-text').textContent = '式: ' + evalRes.formulaStr;
-  document.getElementById('dps-text').textContent = '単発出力: ' + formatNum(evalRes.power) + ' (速度:' + evalRes.fireRate.toFixed(1) + '/s)';
+  document.getElementById('dps-text').textContent = '単発出力: ' + formatNum(evalRes.power) + ' (' + evalRes.fireRate.toFixed(1) + '/s)';
 
   const slotLabels = new Array('A(基本)', 'B(基本)', ped.towerId === 'prism' ? 'C(自由)' : 'C(乗算)', 'P(累乗)');
   for (let s = 0; s < 4; s++) {
@@ -874,8 +987,8 @@ function onWaveClear() {
 
   const choices = [
     { title: 'ブロック支給パック', desc: 'ランダムなブロックを2個獲得する', action: () => { for (let i = 0; i < 2; i++) if (gameState.inventory.length < 18) gameState.inventory.push(generateRandomBlock(true)); } },
-    { title: '臨時軍資金 +80G', desc: '即座に80 GOLDを獲得する', action: () => { gameState.gold += 80; } },
-    { title: 'コア緊急修復 & 出力強化', desc: 'コアHPを30回復し、全タワー出力 +10%', action: () => { gameState.hp = Math.min(gameState.maxHp, gameState.hp + 30); gameState.buffs.atkMult *= 1.10; } },
+    { title: '臨時軍資金 +' + formatNum(80 + gameState.wave * 25) + 'G', desc: '即座にボーナスGOLDを獲得する', action: () => { gameState.gold += (80 + gameState.wave * 25); } },
+    { title: 'コア緊急修復 & 出力強化', desc: 'コアHPを35回復し、全タワー出力 +12%', action: () => { gameState.hp = Math.min(gameState.maxHp, gameState.hp + 35); gameState.buffs.atkMult *= 1.12; } },
     { title: 'クロックオーバーブースト', desc: '全タワー攻撃速度 +12% ＆ クリティカル率 +3%', action: () => { gameState.buffs.spdMult *= 1.12; gameState.buffs.critBonus += 0.03; } }
   ];
   const shuffled = choices.sort(() => Math.random() - 0.5).slice(0, 3);
@@ -902,6 +1015,7 @@ function onWaveClear() {
   });
   document.getElementById('reward-modal').classList.add('active');
 }
+
 function endGame(cleared) {
   gameState.running = false; stopBgm();
   if (gameState.mode === 'normal') {
@@ -990,7 +1104,7 @@ function renderRankingList() {
   sorted.forEach((entry, idx) => {
     const isYou = entry.uid === meta.deviceUid;
     const val = Number(entry[currentRankTab]) || 0;
-    const valLabel = currentRankTab === 'power' ? formatNum(val) : currentRankTab === 'kills' ? val + '体' : 'WAVE ' + val;
+    const valLabel = currentRankTab === 'power' ? formatNum(val) : currentRankTab === 'kills' ? formatNum(val) + '体' : 'WAVE ' + val;
 
     const row = document.createElement('div');
     row.className = 'rank-row' + (isYou ? ' you' : '');
@@ -1024,13 +1138,20 @@ function renderRankingList() {
   });
 }
 
-function openSkillModal() { renderSkillTree(); document.getElementById('skill-modal').classList.add('active'); }
+function openSkillModal() {
+  renderSkillTree();
+  document.getElementById('skill-modal').classList.add('active');
+}
+
 function renderSkillTree() {
-  document.getElementById('skill-coins').textContent = meta.coins;
+  document.getElementById('skill-coins').textContent = formatNum(meta.coins);
   const list = document.getElementById('skill-list');
   list.innerHTML = '';
   SKILL_DEFS.forEach(sk => {
-    const lv = meta.skills[sk.id] || 0, unlocked = !sk.req || (meta.skills[sk.req] || 0) > 0, isMax = lv >= sk.max, cost = sk.baseCost + lv * sk.step;
+    const lv = meta.skills[sk.id] || 0;
+    const unlocked = !sk.req || (meta.skills[sk.req] || 0) > 0;
+    const isMax = lv >= sk.max;
+    const cost = sk.baseCost + lv * sk.step;
     const div = document.createElement('div');
     div.className = 'px-box-sm skill-node' + (!unlocked ? ' locked' : '');
     const reqObj = sk.req ? SKILL_DEFS.find(x => x.id === sk.req) : null;
@@ -1065,8 +1186,16 @@ function renderSkillTree() {
     btn.style.padding = '6px 8px';
     btn.style.fontSize = '11px';
     btn.disabled = dis;
-    btn.textContent = isMax ? 'MAX' : (cost + '★');
-    btn.onclick = () => { if (!dis) { meta.coins -= cost; meta.skills[sk.id] = lv + 1; saveMeta(); playSe('merge'); renderSkillTree(); } };
+    btn.textContent = isMax ? 'MAX' : (formatNum(cost) + '★');
+    btn.onclick = () => {
+      if (!dis) {
+        meta.coins -= cost;
+        meta.skills[sk.id] = lv + 1;
+        saveMeta();
+        playSe('merge');
+        renderSkillTree();
+      }
+    };
 
     div.appendChild(leftBox);
     div.appendChild(btn);
@@ -1074,71 +1203,103 @@ function renderSkillTree() {
   });
 }
 
-function recordSeenTower(id) { if (!meta.seenTowers.includes(id)) { meta.seenTowers.push(id); saveMeta(); } }
-function recordSeenEnemy(id) { if (!meta.seenEnemies.includes(id)) { meta.seenEnemies.push(id); saveMeta(); } }
+function recordSeenTower(id) {
+  if (!meta.seenTowers.includes(id)) {
+    meta.seenTowers.push(id);
+    saveMeta();
+  }
+}
+
+function recordSeenEnemy(id) {
+  if (!meta.seenEnemies.includes(id)) {
+    meta.seenEnemies.push(id);
+    saveMeta();
+  }
+}
 
 function addCodexHeader(parent, text, color) {
   const h = document.createElement('div');
-  h.style.color = color; h.style.fontWeight = 'bold'; h.style.marginTop = '6px';
+  h.style.color = color;
+  h.style.fontWeight = 'bold';
+  h.style.marginTop = '6px';
   h.textContent = text;
   parent.appendChild(h);
 }
+
 function addCodexCard(parent, title, titleColor, subText, bodyText, opacity) {
   const card = document.createElement('div');
-  card.className = 'px-box-sm'; card.style.padding = '6px 8px'; card.style.fontSize = '12px';
+  card.className = 'px-box-sm';
+  card.style.padding = '6px 8px';
+  card.style.fontSize = '12px';
   if (opacity) card.style.opacity = opacity;
+
   const top = document.createElement('div');
-  top.style.color = titleColor; top.style.fontWeight = 'bold';
+  top.style.color = titleColor;
+  top.style.fontWeight = 'bold';
   top.textContent = title + ' ' + subText;
   card.appendChild(top);
+
   const desc = document.createElement('div');
-  desc.style.color = 'var(--muted)'; desc.style.fontSize = '11px';
+  desc.style.color = 'var(--muted)';
+  desc.style.fontSize = '11px';
   desc.textContent = bodyText;
   card.appendChild(desc);
+
   parent.appendChild(card);
 }
 
 function openCodexModal() {
   const list = document.getElementById('codex-list');
   list.innerHTML = '';
+
   addCodexHeader(list, '【タワー図鑑】', 'var(--cyan)');
   TOWERS.forEach(t => {
     const seen = meta.seenTowers.includes(t.id);
     addCodexCard(list, seen ? t.name : '？？？', t.color, '[' + t.formula + ']', seen ? t.desc : '未発見のタワー', '1');
   });
+
   addCodexHeader(list, '【エネミー図鑑】', 'var(--pink)');
   ENEMY_TYPES.forEach(e => {
     const seen = meta.seenEnemies.includes(e.id);
     addCodexCard(list, seen ? e.name : '？？？', e.color, '(' + e.sides + '角形)', seen ? e.desc : '未遭遇のポリゴン敵', '1');
   });
+
   const achs = [
     { name: '初陣の防衛者', ok: meta.stats.bestWave >= 5, desc: '通常防衛戦 WAVE 5 到達' },
     { name: '六角数式マスター', ok: meta.stats.bestWave >= 20, desc: '通常防衛戦 WAVE 20 制覇' },
-    { name: 'メガパワー演算', ok: meta.stats.maxPower >= 10000, desc: '単発出力 10,000 達成' },
+    { name: 'メガパワー演算', ok: meta.stats.maxPower >= 1000000, desc: '単発出力 1.00M 達成' },
+    { name: 'テラ級インフレ', ok: meta.stats.maxPower >= 1e12, desc: '単発出力 1.00T(兆) 達成' },
     { name: 'ポリゴンハンター', ok: meta.stats.totalKills >= 500, desc: '累計撃破数 500体 達成' }
   ];
   addCodexHeader(list, '【実績バッジ】', 'var(--yellow)');
   achs.forEach(a => {
     addCodexCard(list, (a.ok ? '★ 達成 : ' : '□ 未達成 : ') + a.name, a.ok ? 'var(--green)' : 'var(--muted)', '', a.desc, a.ok ? '1' : '0.45');
   });
+
   document.getElementById('codex-modal').classList.add('active');
 }
 
 function openHelpModal() { document.getElementById('help-modal').classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-function switchScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
 function updateHomeUI() {
   document.getElementById('player-name-input').value = meta.playerName;
-  document.getElementById('home-coins').textContent = meta.coins;
+  document.getElementById('home-coins').textContent = formatNum(meta.coins);
   document.getElementById('stat-best-wave').textContent = meta.stats.bestWave;
   document.getElementById('stat-best-endless').textContent = meta.stats.bestEndlessWave;
   document.getElementById('stat-max-power').textContent = formatNum(meta.stats.maxPower);
-  document.getElementById('stat-total-kills').textContent = meta.stats.totalKills;
+  document.getElementById('stat-total-kills').textContent = formatNum(meta.stats.totalKills);
 }
+
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg; el.style.display = 'block';
+  el.textContent = msg;
+  el.style.display = 'block';
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
 }
