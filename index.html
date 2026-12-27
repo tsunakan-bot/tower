@@ -14,7 +14,7 @@
   <div class="home-container">
     <div class="px-box title-banner">
       <h1 class="title-main en-font">HEX FORMULA TD</h1>
-      <div class="title-sub">― 六角形数式防衛 ―</div>
+      <div class="title-sub">― 六角形数式防衛 Ver.4 ―</div>
     </div>
     <canvas id="home-canvas" width="280" height="80"></canvas>
     <div class="px-box status-bar">
@@ -23,23 +23,28 @@
         <input type="text" id="player-name-input" class="px-input" maxlength="12" placeholder="PLAYER">
         <button class="px-btn cyan" style="padding:4px 8px;font-size:12px;" onclick="savePlayerName()">保存</button>
       </div>
-      <div class="coin-badge">★ <span id="home-coins">0</span></div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div class="coin-badge">★ <span id="home-coins">0</span></div>
+        <div class="crystal-badge">🔮 <span id="home-crystals">0</span></div>
+      </div>
     </div>
     <div class="mode-grid">
       <button class="px-box mode-card px-btn cyan" onclick="startGame('normal')">
-        <span style="font-size:16px;font-weight:bold;">▶ 通常防衛戦</span>
+        <span style="font-size:15px;font-weight:bold;">▶ 通常防衛戦</span>
         <span style="font-size:11px;color:var(--text);">WAVE 20 制覇目標</span>
       </button>
       <button class="px-box mode-card px-btn pink" onclick="startGame('endless')">
-        <span style="font-size:16px;font-weight:bold;">∞ エンドレス</span>
-        <span style="font-size:11px;color:var(--text);">限界突破・無限深層</span>
+        <span style="font-size:15px;font-weight:bold;">∞ エンドレス</span>
+        <span style="font-size:11px;color:var(--text);">WAVE 60(1Tの壁)へ</span>
       </button>
     </div>
     <div class="menu-grid">
+      <button class="px-btn green" onclick="openDailyModal()">📅 デイリー挑戦</button>
+      <button class="px-btn purple" id="btn-prestige-open" onclick="openPrestigeModal()">🔮 転生 (要W60)</button>
       <button class="px-btn yellow" onclick="openSkillModal()">★ 星型スキルツリー</button>
-      <button class="px-btn green" onclick="openRankingModal()">🏆 オンラインランキング</button>
-      <button class="px-btn purple" onclick="openCodexModal()">📖 図鑑＆実績</button>
-      <button class="px-btn" onclick="openHelpModal()">？ 数式ルール・操作</button>
+      <button class="px-btn cyan" onclick="openRankingModal()">🏆 ランキング</button>
+      <button class="px-btn" onclick="openCodexModal()">📖 図鑑＆実績</button>
+      <button class="px-btn" onclick="openHelpModal()">？ ルール・進化</button>
     </div>
     <div class="px-box records-box">
       <div>通常最高: <span id="stat-best-wave" style="color:var(--cyan);">0</span> WAVE</div>
@@ -91,7 +96,7 @@
       </div>
     </div>
     <div class="inv-header">
-      <span style="font-size:11px;color:var(--muted);">手持ち (同種タップ合成 / 枠タップ装備)</span>
+      <span style="font-size:11px;color:var(--muted);">手持ち (合成でレア進化！ / 枠タップ装備)</span>
       <div style="display:flex;gap:4px;">
         <button class="px-btn yellow" style="padding:4px 6px;font-size:11px;" id="btn-buy-blk" onclick="buyBlock()">+ブロック(25G)</button>
         <button class="px-btn purple" style="padding:4px 6px;font-size:11px;" id="btn-buy-pow" onclick="buyPowerBlock()">+累乗(80G)</button>
@@ -99,6 +104,26 @@
       </div>
     </div>
     <div class="inv-grid" id="inventory-grid"></div>
+  </div>
+</div>
+
+<div id="daily-modal" class="modal-overlay">
+  <div class="px-box modal-box">
+    <div class="modal-header">
+      <span style="color:var(--green);font-size:15px;">📅 デイリーチャレンジ (全15WAVE)</span>
+      <button class="px-btn pink" style="padding:4px 8px;" onclick="closeModal('daily-modal')">閉じる</button>
+    </div>
+    <div class="modal-body" id="daily-body"></div>
+  </div>
+</div>
+
+<div id="prestige-modal" class="modal-overlay">
+  <div class="px-box modal-box">
+    <div class="modal-header">
+      <span style="color:var(--purple);font-size:15px;">🔮 転生システム (所持: <span id="prestige-crystals">0</span>🔮)</span>
+      <button class="px-btn pink" style="padding:4px 8px;" onclick="closeModal('prestige-modal')">閉じる</button>
+    </div>
+    <div class="modal-body" id="prestige-body"></div>
   </div>
 </div>
 
@@ -141,20 +166,20 @@
 <div id="help-modal" class="modal-overlay">
   <div class="px-box modal-box">
     <div class="modal-header">
-      <span style="color:var(--cyan);font-size:15px;">？ 数式防衛ルール</span>
+      <span style="color:var(--cyan);font-size:15px;">？ 数式防衛＆新機能ルール</span>
       <button class="px-btn pink" style="padding:4px 8px;" onclick="closeModal('help-modal')">閉じる</button>
     </div>
     <div class="modal-body" style="font-size:12px;line-height:1.6;">
       <div class="px-box-sm" style="padding:8px;">
-        <b style="color:var(--yellow);">【4スロットと新数式ルール】</b><br>
-        ・<b>枠A / 枠B</b>: 数字・特殊ブロック（左コピー・乱数・隣共鳴・対称ミラー・黄金のπ）が入ります。<br>
-        ・<b>枠C (乗算専用)</b>: 掛けるブロック(×2, ×3...)のみ。※「乗算プリズム」のみ枠Cにも数字可！<br>
-        ・<b>枠P (累乗専用)</b>: 累乗(^2〜^6)専用枠です。合成上限が <b>^6</b> まで解放されました！
+        <b style="color:var(--yellow);">【ブロックのレア進化 (R / SR / UR)】</b><br>
+        ・手持ちで合成すると確率で特殊効果付きブロックへ進化します！<br>
+        ・<b style="color:#44aaff;">[R]</b>: 装備タワーの攻撃速度 +35%<br>
+        ・<b style="color:#ffd600;">[SR]</b>: クリティカル率 +25% ＆ 撃破GOLD +40%<br>
+        ・<b style="color:#ff55ff;">[UR]</b>: 最終出力 ×2.5倍 ＆ 攻撃速度 +50%！
       </div>
       <div class="px-box-sm" style="padding:8px;">
-        <b style="color:var(--pink);">【強敵ギミック＆ボス警告】</b><br>
-        ・<b>シールド敵</b>: 最初の3ヒットを無効化 / <b>再生敵</b>: 毎秒HP回復 / <b>分裂敵</b>: 撃破時に2体に分裂！<br>
-        ・<b>5WAVE毎のボス</b>: 近くの台座1基をジャミング停止させてきます。
+        <b style="color:var(--purple);">【🔮 転生（エンドレス WAVE 60 解放）】</b><br>
+        ・1T(兆)の壁であるWAVE 60に到達すると転生が可能になります。★と通常スキルをリセットする代わりに「🔮転生クリスタル」を得て、永久乗算バフを強化できます。
       </div>
     </div>
   </div>
