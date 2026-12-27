@@ -1138,69 +1138,162 @@ function renderRankingList() {
   });
 }
 
+const TREE_POS = {
+  root:    { x: 280, y: 260, short: '六角コア' },
+  atk1:    { x: 280, y: 175, short: '演算増幅' },
+  crit:    { x: 245, y: 95,  short: '臨界突破' },
+  over:    { x: 315, y: 40,  short: '超過出力' },
+  spd1:    { x: 365, y: 210, short: '高速時計' },
+  blt:     { x: 450, y: 165, short: '加速弾頭' },
+  haste:   { x: 505, y: 95,  short: '量子並列' },
+  syn1:    { x: 365, y: 310, short: '隣接共鳴' },
+  syn2:    { x: 450, y: 355, short: '幾何陣形' },
+  hexall:  { x: 505, y: 425, short: '六位一体' },
+  hp1:     { x: 280, y: 345, short: 'コア装甲' },
+  coin1:   { x: 245, y: 425, short: '黄金錬成' },
+  guard:   { x: 315, y: 480, short: '防衛障壁' },
+  blk1:    { x: 195, y: 310, short: '初期支給' },
+  mult:    { x: 105, y: 355, short: '乗算触媒' },
+  unlock2: { x: 195, y: 210, short: '兵装解放' }
+};
+
+let selectedSkillId = 'root';
+
 function openSkillModal() {
   renderSkillTree();
   document.getElementById('skill-modal').classList.add('active');
+  setTimeout(() => {
+    const vp = document.getElementById('tree-vp');
+    if (vp) {
+      vp.scrollLeft = Math.max(0, 280 - vp.clientWidth / 2);
+      vp.scrollTop = Math.max(0, 260 - vp.clientHeight / 2);
+    }
+  }, 30);
 }
-
 function renderSkillTree() {
   document.getElementById('skill-coins').textContent = formatNum(meta.coins);
   const list = document.getElementById('skill-list');
   list.innerHTML = '';
+
+  const vp = document.createElement('div');
+  vp.id = 'tree-vp';
+  vp.className = 'tree-viewport';
+
+  const canvas = document.createElement('div');
+  canvas.className = 'tree-canvas';
+
+  const svg = document.createElementNS('http://w3.org', 'svg');
+  svg.setAttribute('class', 'tree-lines');
+  svg.setAttribute('viewBox', '0 0 560 520');
+
   SKILL_DEFS.forEach(sk => {
+    if (!sk.req) return;
+    const p1 = TREE_POS[sk.req];
+    const p2 = TREE_POS[sk.id];
+    if (!p1 || !p2) return;
+    const line = document.createElementNS('http://w3.org', 'line');
+    line.setAttribute('x1', p1.x);
+    line.setAttribute('y1', p1.y);
+    line.setAttribute('x2', p2.x);
+    line.setAttribute('y2', p2.y);
+    const parentLv = meta.skills[sk.req] || 0;
+    const myLv = meta.skills[sk.id] || 0;
+    line.setAttribute('stroke', myLv > 0 ? '#ffd600' : (parentLv > 0 ? '#00f0ff' : '#2a3954'));
+    line.setAttribute('stroke-width', myLv > 0 ? '4' : '2');
+    svg.appendChild(line);
+  });
+  canvas.appendChild(svg);
+
+  SKILL_DEFS.forEach(sk => {
+    const pos = TREE_POS[sk.id];
+    if (!pos) return;
     const lv = meta.skills[sk.id] || 0;
     const unlocked = !sk.req || (meta.skills[sk.req] || 0) > 0;
     const isMax = lv >= sk.max;
-    const cost = sk.baseCost + lv * sk.step;
-    const div = document.createElement('div');
-    div.className = 'px-box-sm skill-node' + (!unlocked ? ' locked' : '');
-    const reqObj = sk.req ? SKILL_DEFS.find(x => x.id === sk.req) : null;
-    const reqName = reqObj ? reqObj.name : '';
-    const dis = (!unlocked || isMax || meta.coins < cost);
 
-    const leftBox = document.createElement('div');
-    leftBox.style.flex = '1';
+    const node = document.createElement('div');
+    node.className = 't-node' +
+      (isMax ? ' maxed' : (unlocked ? ' unlocked' : ' locked')) +
+      (selectedSkillId === sk.id ? ' selected' : '');
+    node.style.left = pos.x + 'px';
+    node.style.top = pos.y + 'px';
 
-    const tLine = document.createElement('div');
-    tLine.style.color = isMax ? 'var(--yellow)' : 'var(--cyan)';
-    tLine.style.fontWeight = 'bold';
-    tLine.textContent = sk.name + ' [Lv.' + lv + '/' + sk.max + ']';
-    leftBox.appendChild(tLine);
+    const nName = document.createElement('div');
+    nName.className = 't-node-name';
+    nName.textContent = pos.short;
 
-    const dLine = document.createElement('div');
-    dLine.style.fontSize = '11px';
-    dLine.style.color = 'var(--text)';
-    dLine.textContent = sk.desc;
-    leftBox.appendChild(dLine);
+    const nLv = document.createElement('div');
+    nLv.className = 't-node-lv';
+    nLv.textContent = lv + '/' + sk.max;
 
-    if (!unlocked) {
-      const rLine = document.createElement('div');
-      rLine.style.fontSize = '10px';
-      rLine.style.color = 'var(--pink)';
-      rLine.textContent = '要: ' + reqName;
-      leftBox.appendChild(rLine);
-    }
-
-    const btn = document.createElement('button');
-    btn.className = 'px-btn yellow';
-    btn.style.padding = '6px 8px';
-    btn.style.fontSize = '11px';
-    btn.disabled = dis;
-    btn.textContent = isMax ? 'MAX' : (formatNum(cost) + '★');
-    btn.onclick = () => {
-      if (!dis) {
-        meta.coins -= cost;
-        meta.skills[sk.id] = lv + 1;
-        saveMeta();
-        playSe('merge');
-        renderSkillTree();
-      }
+    node.appendChild(nName);
+    node.appendChild(nLv);
+    node.onclick = () => {
+      selectedSkillId = sk.id;
+      renderSkillTree();
+      playSe('hit');
     };
-
-    div.appendChild(leftBox);
-    div.appendChild(btn);
-    list.appendChild(div);
+    canvas.appendChild(node);
   });
+
+  vp.appendChild(canvas);
+  list.appendChild(vp);
+
+  const selSk = SKILL_DEFS.find(x => x.id === selectedSkillId) || SKILL_DEFS[0];
+  const lv = meta.skills[selSk.id] || 0;
+  const unlocked = !selSk.req || (meta.skills[selSk.req] || 0) > 0;
+  const isMax = lv >= selSk.max;
+  const cost = selSk.baseCost + lv * selSk.step;
+  const dis = (!unlocked || isMax || meta.coins < cost);
+
+  const dBox = document.createElement('div');
+  dBox.className = 'tree-detail-box';
+
+  const info = document.createElement('div');
+  info.style.flex = '1';
+
+  const title = document.createElement('div');
+  title.style.color = isMax ? 'var(--yellow)' : 'var(--cyan)';
+  title.style.fontWeight = 'bold';
+  title.style.fontSize = '13px';
+  title.textContent = selSk.name + ' [Lv.' + lv + '/' + selSk.max + ']';
+  info.appendChild(title);
+
+  const desc = document.createElement('div');
+  desc.style.fontSize = '11px';
+  desc.style.color = 'var(--text)';
+  desc.style.marginTop = '2px';
+  desc.textContent = selSk.desc;
+  info.appendChild(desc);
+
+  if (!unlocked) {
+    const reqObj = SKILL_DEFS.find(x => x.id === selSk.req);
+    const reqLine = document.createElement('div');
+    reqLine.style.fontSize = '10px';
+    reqLine.style.color = 'var(--pink)';
+    reqLine.textContent = '解放条件: ' + (reqObj ? reqObj.name : '') + ' Lv.1以上';
+    info.appendChild(reqLine);
+  }
+
+  const upBtn = document.createElement('button');
+  upBtn.className = 'px-btn yellow';
+  upBtn.style.padding = '8px 10px';
+  upBtn.style.fontSize = '12px';
+  upBtn.disabled = dis;
+  upBtn.textContent = isMax ? 'MAX' : ('強化 ' + formatNum(cost) + '★');
+  upBtn.onclick = () => {
+    if (!dis) {
+      meta.coins -= cost;
+      meta.skills[selSk.id] = lv + 1;
+      saveMeta();
+      playSe('merge');
+      renderSkillTree();
+    }
+  };
+
+  dBox.appendChild(info);
+  dBox.appendChild(upBtn);
+  list.appendChild(dBox);
 }
 
 function recordSeenTower(id) {
