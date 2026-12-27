@@ -148,8 +148,8 @@ const SKILL_DEFS = [
   { id: 'guard', name: '絶対防衛障壁', desc: 'WAVE開始時にHP自動回復 +5/Lv', max: 6, baseCost: 45, step: 35, req: 'coin1' },
   { id: 'blk1', name: '初期ブロック支給', desc: '開始時ブロック数 +1/Lv', max: 5, baseCost: 40, step: 40, req: 'root' },
   { id: 'mult', name: '乗算触媒', desc: '乗算(×)ブロック出現率＆初期値UP', max: 5, baseCost: 55, step: 45, req: 'blk1' },
-  { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆貫通 / Lv2:採掘＆テスラ / Lv3:階乗オベリスク解放', max: 3, baseCost: 50, step: 90, req: 'root' }
-];
+  { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆貫通解放 / Lv2:採掘＆電撃砲解放', max: 2, baseCost: 50, step: 90, req: 'root' }
+];　
 
 const TOWERS = Array.isArray(window.GAME_TOWERS) ? window.GAME_TOWERS : [];
 const ENEMY_TYPES = Array.isArray(window.GAME_ENEMIES) ? window.GAME_ENEMIES : [];
