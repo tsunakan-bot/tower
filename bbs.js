@@ -1,8 +1,4 @@
-const BBS_URL = [
-  'https:/',
-  'tsunakan27-default-rtdb.' + 'firebase' + 'io.com',
-  'bbs'
-].join('/');
+const BBS_URL = FIREBASE_URL.replace('/scores', '/bbs');
 
 const ADMIN_SECRET = '#admin27';
 let isBbsAdmin = (localStorage.getItem('hexFormulaBbsAdmin') === '1');
