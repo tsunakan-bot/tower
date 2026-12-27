@@ -147,3 +147,198 @@ async function deleteBbsItem(path) {
     showToast('削除に失敗しました');
   }
 }
+let cachedBbsEntries = [];
+
+async function loadBbsPosts() {
+  const listEl = document.getElementById('bbs-list');
+  if (!listEl) return;
+  listEl.textContent = '掲示板データを読み込み中...';
+  try {
+    const res = await fetch(BBS_URL + '.json');
+    const data = await res.json();
+    if (!data) {
+      cachedBbsEntries = [];
+    } else {
+      cachedBbsEntries = Object.entries(data)
+        .filter(([k, v]) => v && typeof v === 'object' && v.text)
+        .map(([k, v]) => Object.assign({ key: k }, v))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 30);
+    }
+    renderBbsList();
+  } catch (e) {
+    listEl.textContent = '通信エラーが発生しました';
+  }
+}
+
+function renderBbsList() {
+  const listEl = document.getElementById('bbs-list');
+  listEl.innerHTML = '';
+
+  const adminBar = document.getElementById('bbs-admin-status');
+  if (adminBar) {
+    adminBar.style.display = isBbsAdmin ? 'block' : 'none';
+  }
+
+  if (cachedBbsEntries.length === 0) {
+    listEl.textContent = 'まだ書き込みがありません。最初の投稿をしてみよう！';
+    return;
+  }
+
+  cachedBbsEntries.forEach(post => {
+    const card = document.createElement('div');
+    card.className = 'px-box-sm bbs-card';
+
+    const head = document.createElement('div');
+    head.className = 'bbs-head';
+
+    const left = document.createElement('div');
+    const catSpan = document.createElement('span');
+    catSpan.className = 'bbs-cat';
+    catSpan.textContent = '[' + (post.cat || '雑談') + '] ';
+    left.appendChild(catSpan);
+
+    const nameSpan = document.createElement('span');
+    nameSpan.style.color = post.isAdmin ? 'var(--yellow)' : 'var(--cyan)';
+    nameSpan.style.fontWeight = 'bold';
+    nameSpan.textContent = post.name || 'PLAYER';
+    left.appendChild(nameSpan);
+
+    if (post.isAdmin) {
+      const adm = document.createElement('span');
+      adm.className = 'admin-badge';
+      adm.textContent = 'ADMIN';
+      left.appendChild(adm);
+    }
+
+    if (post.tag) {
+      const tag = document.createElement('span');
+      tag.className = 'rank-tag';
+      tag.textContent = post.tag;
+      left.appendChild(tag);
+    }
+
+    const right = document.createElement('div');
+    right.style.color = 'var(--muted)';
+    right.style.fontSize = '10px';
+    right.textContent = formatBbsTime(post.createdAt);
+
+    if (isBbsAdmin) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'px-btn pink';
+      delBtn.style.padding = '1px 5px';
+      delBtn.style.fontSize = '9px';
+      delBtn.style.marginLeft = '4px';
+      delBtn.textContent = '削除';
+      delBtn.onclick = () => deleteBbsItem(encodeURIComponent(post.key));
+      right.appendChild(delBtn);
+    }
+
+    head.appendChild(left);
+    head.appendChild(right);
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'bbs-body';
+    body.textContent = post.text;
+    card.appendChild(body);
+
+    const foot = document.createElement('div');
+    foot.style.display = 'flex';
+    foot.style.justifyContent = 'flex-end';
+    const repBtn = document.createElement('button');
+    repBtn.className = 'px-btn';
+    repBtn.style.padding = '2px 6px';
+    repBtn.style.fontSize = '10px';
+    repBtn.textContent = replyingToKey === post.key ? '× 閉じる' : '↩ 返信';
+    repBtn.onclick = () => {
+      replyingToKey = (replyingToKey === post.key) ? null : post.key;
+      renderBbsList();
+    };
+    foot.appendChild(repBtn);
+    card.appendChild(foot);
+
+    if (post.replies && typeof post.replies === 'object') {
+      const repList = Object.entries(post.replies)
+        .filter(([rk, rv]) => rv && typeof rv === 'object' && rv.text)
+        .map(([rk, rv]) => Object.assign({ rKey: rk }, rv))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      repList.forEach(rep => {
+        const rBox = document.createElement('div');
+        rBox.className = 'bbs-reply-item';
+
+        const rHead = document.createElement('div');
+        rHead.style.display = 'flex';
+        rHead.style.justifyContent = 'space-between';
+        rHead.style.fontSize = '10px';
+
+        const rLeft = document.createElement('div');
+        const rName = document.createElement('span');
+        rName.style.color = rep.isAdmin ? 'var(--yellow)' : 'var(--green)';
+        rName.style.fontWeight = 'bold';
+        rName.textContent = '↳ ' + (rep.name || 'PLAYER');
+        rLeft.appendChild(rName);
+
+        if (rep.isAdmin) {
+          const rAdm = document.createElement('span');
+          rAdm.className = 'admin-badge';
+          rAdm.textContent = 'ADMIN';
+          rLeft.appendChild(rAdm);
+        }
+
+        const rRight = document.createElement('div');
+        rRight.style.color = 'var(--muted)';
+        rRight.textContent = formatBbsTime(rep.createdAt);
+
+        if (isBbsAdmin) {
+          const rDel = document.createElement('button');
+          rDel.className = 'px-btn pink';
+          rDel.style.padding = '0px 4px';
+          rDel.style.fontSize = '9px';
+          rDel.style.marginLeft = '4px';
+          rDel.textContent = '削除';
+          rDel.onclick = () => deleteBbsItem(encodeURIComponent(post.key) + '/replies/' + encodeURIComponent(rep.rKey));
+          rRight.appendChild(rDel);
+        }
+
+        rHead.appendChild(rLeft);
+        rHead.appendChild(rRight);
+        rBox.appendChild(rHead);
+
+        const rText = document.createElement('div');
+        rText.style.fontSize = '11px';
+        rText.style.marginTop = '2px';
+        rText.textContent = rep.text;
+        rBox.appendChild(rText);
+
+        card.appendChild(rBox);
+      });
+    }
+
+    if (replyingToKey === post.key) {
+      const form = document.createElement('div');
+      form.className = 'bbs-reply-form';
+      const rInp = document.createElement('input');
+      rInp.id = 'bbs-reply-input';
+      rInp.className = 'px-input';
+      rInp.style.flex = '1';
+      rInp.style.fontSize = '11px';
+      rInp.maxLength = 80;
+      rInp.placeholder = '返信を入力(80文字まで)...';
+
+      const rSend = document.createElement('button');
+      rSend.className = 'px-btn green';
+      rSend.style.padding = '4px 8px';
+      rSend.style.fontSize = '11px';
+      rSend.textContent = '送信';
+      rSend.onclick = () => submitBbsReply(post.key);
+
+      form.appendChild(rInp);
+      form.appendChild(rSend);
+      card.appendChild(form);
+    }
+
+    listEl.appendChild(card);
+  });
+}
