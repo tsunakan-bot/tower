@@ -20,6 +20,7 @@
   user-select: none;
   -webkit-user-select: none;
   font-family: 'DotGothic16', monospace;
+  -webkit-font-smoothing: none;
 }
 
 .en-font {
@@ -93,7 +94,6 @@ body {
   display: flex;
 }
 
-/* ホーム画面 */
 #home-screen {
   padding: 10px;
   gap: 8px;
@@ -116,7 +116,7 @@ body {
 }
 
 .title-main {
-  font-size: 19px;
+  font-size: 18px;
   color: var(--cyan);
   text-shadow: 3px 3px 0px #000, -1px -1px 0px var(--pink);
   margin: 0 0 6px 0;
@@ -197,7 +197,6 @@ body {
   gap: 6px;
 }
 
-/* ゲーム画面 */
 #game-screen {
   position: relative;
 }
@@ -292,7 +291,7 @@ body {
 
 .tower-select-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
 }
 
@@ -421,7 +420,6 @@ body {
 .blk-pow { border-color: var(--pink); color: #ff85a8; }
 .blk-spc { border-color: var(--green); color: var(--green); }
 
-/* モーダル */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -539,4 +537,27 @@ body {
   display: none;
   white-space: nowrap;
   box-shadow: 3px 3px 0 #000;
+}
+
+#boss-banner {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #24000c;
+  border: 3px solid var(--pink);
+  color: var(--yellow);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: bold;
+  z-index: 95;
+  display: none;
+  white-space: nowrap;
+  box-shadow: 4px 4px 0 #000;
+  animation: bossBlink 0.35s infinite alternate;
+}
+
+@keyframes bossBlink {
+  from { border-color: var(--pink); color: var(--yellow); }
+  to { border-color: var(--yellow); color: var(--pink); }
 }
