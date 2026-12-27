@@ -1,5 +1,5 @@
 window.GAME_NEWS = [
-      {
+　 {
     id: '20261227_3',
     date: '2026.12.27',
     tag: 'FIX & BAL',
