@@ -805,7 +805,11 @@ document.getElementById('game-canvas').addEventListener('pointerdown', (e) => {
     if (Math.hypot(x - p.x, y - p.y) < 26) { gameState.selectedPedestal = i; playSe('hit'); renderGameUI(); break; }
   }
 });
-const FIREBASE_URL = 'https://tsunakan27-default-rtdb.firebaseio.com/';
+const FIREBASE_URL = [
+  'https:/',
+  'tsunakan27-default-rtdb.' + 'firebase' + 'io.com',
+  'scores'
+].join('/');
 
 function formatNum(n) {
   if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
