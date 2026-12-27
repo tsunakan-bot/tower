@@ -561,3 +561,91 @@ body {
   from { border-color: var(--pink); color: var(--yellow); }
   to { border-color: var(--yellow); color: var(--pink); }
 }
+/* 星型スキルツリーマップ */
+.tree-viewport {
+  position: relative;
+  width: 100%;
+  height: 330px;
+  background-color: #05070c;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 2px solid var(--border);
+  overflow: auto;
+}
+
+.tree-canvas {
+  position: relative;
+  width: 560px;
+  height: 520px;
+}
+
+.tree-lines {
+  position: absolute;
+  inset: 0;
+  width: 560px;
+  height: 520px;
+  pointer-events: none;
+}
+
+.t-node {
+  position: absolute;
+  width: 74px;
+  height: 54px;
+  transform: translate(-50%, -50%);
+  background: #101726;
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.t-node.unlocked {
+  border-color: var(--cyan);
+  background: #132438;
+}
+
+.t-node.maxed {
+  border-color: var(--yellow);
+  background: #2b240b;
+}
+
+.t-node.locked {
+  opacity: 0.45;
+}
+
+.t-node.selected {
+  outline: 2px solid var(--yellow);
+  box-shadow: 0 0 0 2px #000, 0 0 10px var(--cyan);
+  z-index: 5;
+}
+
+.t-node-name {
+  font-size: 10px;
+  line-height: 1.15;
+  color: var(--text);
+  font-weight: bold;
+}
+
+.t-node-lv {
+  font-size: 9px;
+  color: var(--yellow);
+  margin-top: 2px;
+}
+
+.tree-detail-box {
+  background: var(--panel-dark);
+  border: 2px solid var(--cyan);
+  padding: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+}
