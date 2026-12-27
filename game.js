@@ -1,3 +1,51 @@
+const REAL_FIREBASE_URL = 'https://firebaseio.com';
+
+function recoverOldSaveData() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k === META_KEY) continue;
+      if (k.indexOf('hex') !== -1 || k.indexOf('Formula') !== -1 || k.indexOf('td') !== -1) {
+        const raw = localStorage.getItem(k);
+        const old = JSON.parse(raw);
+        if (old && typeof old === 'object' && (old.coins || old.skills || old.stats)) {
+          if (old.playerName && meta.playerName === 'PLAYER') meta.playerName = old.playerName;
+          if (old.deviceUid) meta.deviceUid = old.deviceUid;
+          if (typeof old.coins === 'number' && old.coins > meta.coins) meta.coins = old.coins;
+          if (old.skills) meta.skills = Object.assign({}, meta.skills, old.skills);
+          if (old.stats) {
+            meta.stats.bestWave = Math.max(meta.stats.bestWave, old.stats.bestWave || 0);
+            meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, old.stats.bestEndlessWave || 0);
+            meta.stats.maxPower = Math.max(meta.stats.maxPower, old.stats.maxPower || 0);
+            meta.stats.totalKills = Math.max(meta.stats.totalKills, old.stats.totalKills || 0);
+          }
+          saveMeta();
+          showToast('旧セーブデータ(' + k + ')を復元しました！');
+          return;
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+async function restoreFromFirebaseByName(targetName) {
+  try {
+    const res = await fetch(REAL_FIREBASE_URL + '.json');
+    const data = await res.json();
+    if (!data) return;
+    const list = Object.values(data);
+    const match = list.find(x => x && x.name === targetName && x.uid !== meta.deviceUid);
+    if (match) {
+      meta.deviceUid = match.uid;
+      meta.stats.bestWave = Math.max(meta.stats.bestWave, Number(match.wave) || 0);
+      meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, Number(match.endless) || 0);
+      meta.stats.maxPower = Math.max(meta.stats.maxPower, Number(match.power) || 0);
+      meta.stats.totalKills = Math.max(meta.stats.totalKills, Number(match.kills) || 0);
+      saveMeta();
+      showToast('ランキングから過去記録を復元しました！');
+    }
+  } catch (e) {}
+}
 window.onerror = function(msg, url, line) {
   alert('JS Error (Line ' + line + '): ' + msg);
 };
