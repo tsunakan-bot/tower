@@ -207,6 +207,19 @@
   </div>
 </div>
 
+<div id="tutorial-modal" class="modal-overlay">
+  <div class="px-box modal-box">
+    <div class="modal-header">
+      <span style="color:var(--cyan);font-size:15px;">🔰 はじめての数式防衛ガイド</span>
+      <button class="px-btn pink" style="padding:4px 8px;" onclick="closeTutorialModal()">スキップ</button>
+    </div>
+    <div class="modal-body" id="tutorial-body"></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;">
+      <button class="px-btn" id="tut-prev-btn" onclick="nextTutorialStep(-1)">◀ 戻る</button>
+      <button class="px-btn green" style="flex:1;" id="tut-next-btn" onclick="nextTutorialStep(1)">次へ ▶</button>
+    </div>
+  </div>
+</div>
 <div id="help-modal" class="modal-overlay">
   <div class="px-box modal-box">
     <div class="modal-header">
@@ -244,12 +257,12 @@
   </div>
 </div>
 
-<script src="towers.js?v=6"></script>
-<script src="enemies.js?v=6"></script>
-<script src="daily.js?v=6"></script>
-<script src="news.js?v=6"></script>
-<script src="game.js?v=6"></script>
-<script src="bbs.js?v=6"></script>
+<script src="towers.js?v=7"></script>
+<script src="enemies.js?v=7"></script>
+<script src="daily.js?v=7"></script>
+<script src="news.js?v=7"></script>
+<script src="game.js?v=7"></script>
+<script src="bbs.js?v=7"></script>
+<script src="intro.js?v=7"></script>
 </body>
 </html>
-
