@@ -7,5 +7,5 @@ window.GAME_TOWERS = [
   { id: 'laser', name: '貫通レーザー', short: '貫通砲', color: '#ff2a6d', rate: 0.92, range: 245, formula: '((A + B) × C)^P', unlockLv: 1, desc: '直線上の敵を貫通し多段ヒット' },
   { id: 'miner', name: '星屑マイナー', short: '採掘砲', color: '#ffd600', rate: 0.88, range: 185, formula: '((A + B) × C)^P', unlockLv: 2, desc: '命中時に出力に応じたGOLD獲得' },
   { id: 'tesla', name: '連鎖テスラ', short: '電撃砲', color: '#33bbff', rate: 1.25, range: 205, formula: '((A + B) × C)^P', unlockLv: 2, desc: '着弾から最大4体の敵へ電撃が連鎖する' },
-  { id: 'fact', name: '階乗オベリスク', short: '階乗砲', color: '#ff55ff', rate: 0.35, range: 220, formula: '((A + B)! × C)^P', unlockLv: 3, desc: 'ロマン砲！(A+B)の階乗(最大12!)で天文学的火力' }
+  { id: 'fact', name: '階乗オベリスク', short: '階乗砲', color: '#ff55ff', rate: 0.35, range: 220, formula: '((A + B)! × C)^P', unlockLv: 99, prestigeOnly: true, desc: '[転生限定]ロマン砲！(A+B)の階乗(最大12!)で天文学的火力' }
 ];
