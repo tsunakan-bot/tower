@@ -150,28 +150,9 @@ const SKILL_DEFS = [
   { id: 'mult', name: '乗算触媒', desc: '乗算(×)ブロック出現率＆初期値UP', max: 5, baseCost: 55, step: 45, req: 'blk1' },
   { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆貫通 / Lv2:採掘＆テスラ / Lv3:階乗オベリスク解放', max: 3, baseCost: 50, step: 90, req: 'root' }
 ];
-const TOWERS = [
-  { id: 'basic', name: '基本六角砲', short: '基本砲', color: '#00f0ff', rate: 1.0, range: 195, formula: '((A + B) × C)^P', unlockLv: 0, desc: 'バランス型の標準砲台' },
-  { id: 'rapid', name: '連射ヘックス', short: '連射砲', color: '#05ffa1', rate: 2.3, range: 175, formula: '(A + B + C)^P', unlockLv: 0, desc: '合計値が高いほど超高速連射！シールド破りに有効' },
-  { id: 'prism', name: '乗算プリズム', short: '乗算砲', color: '#b537f2', rate: 0.45, range: 215, formula: '(A × B × C)^P', unlockLv: 0, desc: '低速だが超高火力！枠Cにも数字可' },
-  { id: 'ice', name: '氷結クリスタル', short: '氷結砲', color: '#66ffff', rate: 1.15, range: 190, formula: '((A + B) × C)^P', unlockLv: 0, desc: '命中した敵を強力にスロー化' },
-  { id: 'cannon', name: '範囲キャノン', short: '範囲砲', color: '#ff8800', rate: 0.78, range: 200, formula: '((A + B) × C)^P', unlockLv: 1, desc: '着弾時に周囲へ範囲爆発！分裂敵に有効' },
-  { id: 'laser', name: '貫通レーザー', short: '貫通砲', color: '#ff2a6d', rate: 0.92, range: 245, formula: '((A + B) × C)^P', unlockLv: 1, desc: '直線上の敵を貫通し多段ヒット' },
-  { id: 'miner', name: '星屑マイナー', short: '採掘砲', color: '#ffd600', rate: 0.88, range: 185, formula: '((A + B) × C)^P', unlockLv: 2, desc: '命中時に出力に応じたGOLD獲得' },
-  { id: 'tesla', name: '連鎖テスラ', short: '電撃砲', color: '#33bbff', rate: 1.25, range: 205, formula: '((A + B) × C)^P', unlockLv: 2, desc: '着弾から最大4体の敵へ電撃が連鎖する' },
-  { id: 'fact', name: '階乗オベリスク', short: '階乗砲', color: '#ff55ff', rate: 0.35, range: 220, formula: '((A + B)! × C)^P', unlockLv: 3, desc: 'ロマン砲！(A+B)の階乗(最大12!)で天文学的火力' }
-];
 
-const ENEMY_TYPES = [
-  { id: 'tri', name: 'トライアングル', sides: 3, color: '#ff2a6d', speed: 48, hpMult: 1.2, gold: 4, shield: 0, regen: 0, split: 0, desc: '標準的な三角ポリゴン敵' },
-  { id: 'sqr', name: 'スクエアガード', sides: 4, color: '#ff8800', speed: 34, hpMult: 2.5, gold: 6, shield: 0, regen: 0, split: 0, desc: '高耐久の重装甲四角ポリゴン' },
-  { id: 'dia', name: 'スピードスター', sides: 4, color: '#05ffa1', speed: 80, hpMult: 0.85, gold: 5, shield: 0, regen: 0, split: 0, desc: '超高速で接近するひし形ポリゴン' },
-  { id: 'shd', name: 'イージス六角盾', sides: 6, color: '#00f0ff', speed: 36, hpMult: 2.2, gold: 9, shield: 3, regen: 0, split: 0, desc: '最初の3ヒットを完全無効化するバリア持ち' },
-  { id: 'reg', name: 'リジェネコア', sides: 5, color: '#39ff14', speed: 40, hpMult: 3.4, gold: 12, shield: 0, regen: 0.04, split: 0, desc: '毎秒最大HPの4%を自動修復する五角再生体' },
-  { id: 'spl', name: 'スプリットキューブ', sides: 4, color: '#ff66cc', speed: 35, hpMult: 2.8, gold: 10, shield: 0, regen: 0, split: 2, desc: '撃破時に小型の三角ポリゴン2体に分裂する' },
-  { id: 'pen', name: 'ペンタゴンエリート', sides: 5, color: '#b537f2', speed: 42, hpMult: 4.5, gold: 15, shield: 1, regen: 0.02, split: 0, desc: 'バリアと再生を併せ持つ五角エリート' },
-  { id: 'hex', name: 'ヘキサデストロイヤー', sides: 6, color: '#ffd600', speed: 26, hpMult: 16.0, gold: 45, shield: 5, regen: 0.015, split: 0, desc: '5WAVE毎に出現！近くの台座をジャミング停止させるボス' }
-];
+const TOWERS = Array.isArray(window.GAME_TOWERS) ? window.GAME_TOWERS : [];
+const ENEMY_TYPES = Array.isArray(window.GAME_ENEMIES) ? window.GAME_ENEMIES : [];
 
 let audioCtx = null, bgmEnabled = true, bgmTimer = null, bgmStep = 0;
 function initAudio() {
