@@ -1,61 +1,14 @@
-const REAL_FIREBASE_URL = [
+const FIREBASE_URL = [
   'https:/',
   'tsunakan27-default-rtdb.' + 'firebase' + 'io.com',
   'scores'
 ].join('/');
 
-function recoverOldSaveData() {
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || k === META_KEY) continue;
-      if (k.indexOf('hex') !== -1 || k.indexOf('Formula') !== -1 || k.indexOf('td') !== -1) {
-        const raw = localStorage.getItem(k);
-        const old = JSON.parse(raw);
-        if (old && typeof old === 'object' && (old.coins || old.skills || old.stats)) {
-          if (old.playerName && meta.playerName === 'PLAYER') meta.playerName = old.playerName;
-          if (old.deviceUid) meta.deviceUid = old.deviceUid;
-          if (typeof old.coins === 'number' && old.coins > meta.coins) meta.coins = old.coins;
-          if (old.skills) meta.skills = Object.assign({}, meta.skills, old.skills);
-          if (old.stats) {
-            meta.stats.bestWave = Math.max(meta.stats.bestWave, old.stats.bestWave || 0);
-            meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, old.stats.bestEndlessWave || 0);
-            meta.stats.maxPower = Math.max(meta.stats.maxPower, old.stats.maxPower || 0);
-            meta.stats.totalKills = Math.max(meta.stats.totalKills, old.stats.totalKills || 0);
-          }
-          saveMeta();
-          showToast('旧セーブデータ(' + k + ')を復元しました！');
-          return;
-        }
-      }
-    }
-  } catch (e) {}
-}
-
-async function restoreFromFirebaseByName(targetName) {
-  try {
-    const res = await fetch(REAL_FIREBASE_URL + '.json');
-    const data = await res.json();
-    if (!data) return;
-    const list = Object.values(data);
-    const match = list.find(x => x && x.name === targetName && x.uid !== meta.deviceUid);
-    if (match) {
-      meta.deviceUid = match.uid;
-      meta.stats.bestWave = Math.max(meta.stats.bestWave, Number(match.wave) || 0);
-      meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, Number(match.endless) || 0);
-      meta.stats.maxPower = Math.max(meta.stats.maxPower, Number(match.power) || 0);
-      meta.stats.totalKills = Math.max(meta.stats.totalKills, Number(match.kills) || 0);
-      saveMeta();
-      showToast('ランキングから過去記録を復元しました！');
-    }
-  } catch (e) {}
-}
 window.onerror = function(msg, url, line) {
   alert('JS Error (Line ' + line + '): ' + msg);
 };
 
 const META_KEY = 'hexFormulaMetaV3';
-const FIREBASE_BASE = 'https://firebaseio.com';
 
 const DEFAULT_SKILLS = {
   root: 0, atk1: 0, crit: 0, over: 0,
@@ -95,6 +48,51 @@ function loadMeta() {
   saveMeta();
 }
 
+function recoverOldSaveData() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k === META_KEY) continue;
+      if (k.indexOf('hex') !== -1 || k.indexOf('Formula') !== -1 || k.indexOf('td') !== -1) {
+        const old = JSON.parse(localStorage.getItem(k));
+        if (old && typeof old === 'object' && (old.coins || old.skills || old.stats)) {
+          if (old.playerName && meta.playerName === 'PLAYER') meta.playerName = old.playerName;
+          if (old.deviceUid) meta.deviceUid = old.deviceUid;
+          if (typeof old.coins === 'number' && old.coins > meta.coins) meta.coins = old.coins;
+          if (old.skills) meta.skills = Object.assign({}, meta.skills, old.skills);
+          if (old.stats) {
+            meta.stats.bestWave = Math.max(meta.stats.bestWave, old.stats.bestWave || 0);
+            meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, old.stats.bestEndlessWave || 0);
+            meta.stats.maxPower = Math.max(meta.stats.maxPower, old.stats.maxPower || 0);
+            meta.stats.totalKills = Math.max(meta.stats.totalKills, old.stats.totalKills || 0);
+          }
+          saveMeta();
+          showToast('旧セーブデータ(' + k + ')を復元しました！');
+          return;
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+async function restoreFromFirebaseByName(targetName) {
+  try {
+    const res = await fetch(FIREBASE_URL + '.json');
+    const data = await res.json();
+    if (!data) return;
+    const match = Object.values(data).find(x => x && x.name === targetName && x.uid !== meta.deviceUid);
+    if (match) {
+      meta.deviceUid = match.uid;
+      meta.stats.bestWave = Math.max(meta.stats.bestWave, Number(match.wave) || 0);
+      meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, Number(match.endless) || 0);
+      meta.stats.maxPower = Math.max(meta.stats.maxPower, Number(match.power) || 0);
+      meta.stats.totalKills = Math.max(meta.stats.totalKills, Number(match.kills) || 0);
+      saveMeta();
+      showToast('ランキングから過去記録を復元しました！');
+    }
+  } catch (e) {}
+}
+
 function saveMeta() {
   try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
   updateHomeUI();
@@ -106,11 +104,11 @@ function savePlayerName() {
   if (val) {
     meta.playerName = val.slice(0, 12);
     saveMeta();
+    restoreFromFirebaseByName(meta.playerName);
     showToast('名前を保存しました: ' + meta.playerName);
     playSe('coin');
   }
 }
-
 const SKILL_DEFS = [
   { id: 'root', name: '六角コア覚醒', desc: '全タワー基本出力 +10%/Lv', max: 10, baseCost: 15, step: 15, req: null },
   { id: 'atk1', name: '演算増幅器', desc: '基礎ダメージ倍率 +12%/Lv', max: 10, baseCost: 25, step: 20, req: 'root' },
@@ -129,6 +127,7 @@ const SKILL_DEFS = [
   { id: 'mult', name: '乗算触媒', desc: '乗算(×)ブロック出現率＆初期値UP', max: 5, baseCost: 55, step: 45, req: 'blk1' },
   { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆レーザー解放 / Lv2:星屑マイナー解放', max: 2, baseCost: 50, step: 80, req: 'root' }
 ];
+
 const TOWERS = [
   { id: 'basic', name: '基本六角砲', short: '基本砲', color: '#00f0ff', rate: 1.0, range: 190, formula: '((A + B) × C)^P', unlockLv: 0, desc: 'バランス型の標準砲台' },
   { id: 'rapid', name: '連射ヘックス', short: '連射砲', color: '#05ffa1', rate: 2.2, range: 170, formula: '(A + B + C)^P', unlockLv: 0, desc: '合計値が高いほど超高速連射' },
@@ -197,7 +196,6 @@ function toggleBgm() {
   document.getElementById('btn-bgm').textContent = bgmEnabled ? '♪ON' : '♪OFF';
   if (bgmEnabled && gameState.running) startBgm(); else stopBgm();
 }
-
 let homeAnimId = null, homeTick = 0;
 function startHomeAnim() {
   const canvas = document.getElementById('home-canvas');
@@ -240,6 +238,7 @@ function drawPixelPoly(ctx, x, y, r, sides, angle, color, fill) {
   if (fill) { ctx.fillStyle = color; ctx.fill(); }
   ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore();
 }
+
 function getItem(arr, idx) {
   return arr ? arr.slice(idx, idx + 1).pop() : undefined;
 }
@@ -291,7 +290,6 @@ function canEquipBlock(towerId, slotIdx, block) {
   if (slotIdx === 0 || slotIdx === 1) return block.type === 'num' || block.type === 'spc';
   return false;
 }
-
 function resolveSlotValue(pedIdx, slotIdx, isPreview) {
   const ped = getItem(gameState.pedestals, pedIdx);
   const blk = getItem(ped.slots, slotIdx);
@@ -455,11 +453,15 @@ function forceNextWave() {
   if (gameState.spawnQueue.length > 0 || gameState.enemies.length > 0) { showToast('敵が残っています！'); return; }
   startWave(gameState.wave + 1); playSe('coin');
 }
+
 function toggleSpeed() {
   gameState.speed = gameState.speed === 1 ? 2 : (gameState.speed === 2 ? 3 : 1);
   document.getElementById('btn-speed').textContent = 'x' + gameState.speed;
 }
-function confirmQuit() { if (confirm('防衛を終了してリザルトへ進みますか？')) endGame(false); }
+
+function confirmQuit() {
+  if (confirm('防衛を終了してリザルトへ進みますか？')) endGame(false);
+}
 
 function buyBlock() {
   if (gameState.gold < gameState.blockCost) { showToast('GOLDが足りません！'); return; }
@@ -469,6 +471,7 @@ function buyBlock() {
   gameState.inventory.push(generateRandomBlock(false));
   playSe('coin'); renderGameUI();
 }
+
 function buyPowerBlock() {
   if (gameState.gold < gameState.powCost) { showToast('GOLDが足りません！'); return; }
   if (gameState.inventory.length >= 18) { showToast('手持ちがいっぱいです！'); return; }
@@ -477,16 +480,19 @@ function buyPowerBlock() {
   gameState.inventory.push(createBlock('pow', 2));
   playSe('coin'); renderGameUI();
 }
+
 function canMergeBlocks(a, b) {
   if (!a || !b || a.uid === b.uid || a.type !== b.type || a.type === 'spc') return false;
   if (a.type === 'pow') return a.val === b.val && a.val < 3;
   return a.val === b.val;
 }
+
 function mergeTwoBlocks(a, b) {
   if (a.type === 'pow') return createBlock('pow', Math.min(3, a.val + 1));
   if (a.type === 'mul') return createBlock('mul', a.val + 1);
   return createBlock('num', Math.floor(a.val * 1.8) + 1);
 }
+
 function clickInvBlock(idx) {
   const clicked = getItem(gameState.inventory, idx);
   if (!clicked) return;
@@ -494,13 +500,21 @@ function clickInvBlock(idx) {
     const first = getItem(gameState.inventory, gameState.selectedInvIdx);
     if (canMergeBlocks(first, clicked)) {
       const merged = mergeTwoBlocks(first, clicked);
-      const hi = Math.max(gameState.selectedInvIdx, idx), lo = Math.min(gameState.selectedInvIdx, idx);
-      gameState.inventory.splice(hi, 1); gameState.inventory.splice(lo, 1);
-      gameState.inventory.push(merged); gameState.selectedInvIdx = -1;
-      playSe('merge'); showToast('合成成功！ → ' + getBlockLabel(merged)); renderGameUI(); return;
+      const hi = Math.max(gameState.selectedInvIdx, idx);
+      const lo = Math.min(gameState.selectedInvIdx, idx);
+      gameState.inventory.splice(hi, 1);
+      gameState.inventory.splice(lo, 1);
+      gameState.inventory.push(merged);
+      gameState.selectedInvIdx = -1;
+      playSe('merge');
+      showToast('合成成功！ → ' + getBlockLabel(merged));
+      renderGameUI();
+      return;
     } else if (first && first.type === 'pow' && clicked.type === 'pow' && (first.val >= 3 || clicked.val >= 3)) {
       showToast('累乗ブロックの合成上限は ^3 までです！');
-      gameState.selectedInvIdx = -1; renderGameUI(); return;
+      gameState.selectedInvIdx = -1;
+      renderGameUI();
+      return;
     }
   }
   gameState.selectedInvIdx = (gameState.selectedInvIdx === idx) ? -1 : idx;
@@ -588,15 +602,11 @@ function selectTowerType(towerId) {
   playSe('coin');
   renderGameUI();
 }
-
 const PED_NAMES = new Array('#1(上)', '#2(右上)', '#3(右下)', '#4(下)', '#5(左下)', '#6(左上)');
 
 function getPedestalPos(cx, cy, radius, idx) {
   const angle = -Math.PI / 2 + (idx * Math.PI) / 3;
-  return {
-    x: Math.round(cx + Math.cos(angle) * radius),
-    y: Math.round(cy + Math.sin(angle) * radius)
-  };
+  return { x: Math.round(cx + Math.cos(angle) * radius), y: Math.round(cy + Math.sin(angle) * radius) };
 }
 
 let lastTime = 0;
@@ -613,26 +623,15 @@ function gameLoop(timestamp) {
 function updateBattle(dt) {
   const canvas = document.getElementById('game-canvas');
   const W = canvas.width || 360, H = canvas.height || 320;
-  const cx = Math.floor(W / 2), cy = Math.floor(H / 2);
-  const hexRadius = Math.min(W, H) * 0.24;
+  const cx = Math.floor(W / 2), cy = Math.floor(H / 2), hexRadius = Math.min(W, H) * 0.24;
 
   if (gameState.spawnQueue.length > 0) {
     gameState.spawnTimer += dt;
     while (gameState.spawnQueue.length > 0 && gameState.spawnTimer >= getItem(gameState.spawnQueue, 0).delay) {
       const item = gameState.spawnQueue.shift();
-      const angle = Math.random() * Math.PI * 2;
-      const dist = Math.max(W, H) * 0.62;
+      const angle = Math.random() * Math.PI * 2, dist = Math.max(W, H) * 0.62;
       recordSeenEnemy(item.type.id);
-      gameState.enemies.push({
-        id: Math.random(),
-        type: item.type,
-        x: cx + Math.cos(angle) * dist,
-        y: cy + Math.sin(angle) * dist,
-        hp: item.hp,
-        maxHp: item.maxHp,
-        slowTimer: 0,
-        rot: 0
-      });
+      gameState.enemies.push({ id: Math.random(), type: item.type, x: cx + Math.cos(angle) * dist, y: cy + Math.sin(angle) * dist, hp: item.hp, maxHp: item.maxHp, slowTimer: 0, rot: 0 });
     }
   }
 
@@ -642,7 +641,6 @@ function updateBattle(dt) {
     const evalRes = evaluatePedestal(i, false);
     if (evalRes.power <= 0) continue;
     if (evalRes.power > gameState.maxPower) gameState.maxPower = evalRes.power;
-
     ped.cooldown -= dt;
     if (ped.cooldown <= 0 && gameState.enemies.length > 0) {
       const pPos = getPedestalPos(cx, cy, hexRadius, i);
@@ -654,22 +652,17 @@ function updateBattle(dt) {
         }
       }
       if (target) {
-        ped.cooldown = 1 / Math.max(0.2, evalRes.fireRate);
-        ped.recoil = 4;
+        ped.cooldown = 1 / Math.max(0.2, evalRes.fireRate); ped.recoil = 4;
         const ang = Math.atan2(target.y - pPos.y, target.x - pPos.x);
         const bSpd = 260 * (1 + meta.skills.blt * 0.15);
         const isCrit = Math.random() < (meta.skills.crit * 0.04 + gameState.buffs.critBonus);
         const dmg = isCrit ? Math.floor(evalRes.power * 2.5) : evalRes.power;
-        gameState.bullets.push({
-          x: pPos.x, y: pPos.y,
-          vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd,
-          dmg: dmg, isCrit: isCrit, towerId: ped.towerId,
-          color: evalRes.tower.color, life: 1.5, hitIds: new Set()
-        });
+        gameState.bullets.push({ x: pPos.x, y: pPos.y, vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd, dmg: dmg, isCrit: isCrit, towerId: ped.towerId, color: evalRes.tower.color, life: 1.5, hitIds: new Set() });
         playSe('shoot');
       }
     }
   }
+
   for (let i = gameState.bullets.length - 1; i >= 0; i--) {
     const b = getItem(gameState.bullets, i);
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
@@ -682,11 +675,7 @@ function updateBattle(dt) {
         applyDamage(e, b.dmg, b.isCrit, b.towerId);
         if (b.towerId === 'cannon') {
           spawnParticles(b.x, b.y, '#ff8800', 10);
-          for (const other of gameState.enemies) {
-            if (other.id !== e.id && Math.hypot(other.x - b.x, other.y - b.y) < 46) {
-              applyDamage(other, Math.floor(b.dmg * 0.65), false, 'splash');
-            }
-          }
+          for (const other of gameState.enemies) if (other.id !== e.id && Math.hypot(other.x - b.x, other.y - b.y) < 46) applyDamage(other, Math.floor(b.dmg * 0.65), false, 'splash');
         }
         if (b.towerId !== 'laser') { gameState.bullets.splice(i, 1); break; }
       }
@@ -698,10 +687,8 @@ function updateBattle(dt) {
     if (e.hp <= 0) { gameState.enemies.splice(i, 1); continue; }
     e.rot += dt * 2.5;
     if (e.slowTimer > 0) e.slowTimer -= dt;
-    const spdMult = e.slowTimer > 0 ? 0.45 : 1.0;
-    const ang = Math.atan2(cy - e.y, cx - e.x);
-    e.x += Math.cos(ang) * e.type.speed * spdMult * dt;
-    e.y += Math.sin(ang) * e.type.speed * spdMult * dt;
+    const spdMult = e.slowTimer > 0 ? 0.45 : 1.0, ang = Math.atan2(cy - e.y, cx - e.x);
+    e.x += Math.cos(ang) * e.type.speed * spdMult * dt; e.y += Math.sin(ang) * e.type.speed * spdMult * dt;
     if (Math.hypot(e.x - cx, e.y - cy) < 22) {
       gameState.hp = Math.max(0, gameState.hp - (e.type.id === 'hex' ? 25 : 10));
       gameState.enemies.splice(i, 1);
@@ -757,8 +744,7 @@ function drawBattle() {
   for (let i = 0; i < 6; i++) { const p = getPedestalPos(cx, cy, hexRadius, i); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
   ctx.closePath(); ctx.stroke();
 
-  const selPedPos = getPedestalPos(cx, cy, hexRadius, gameState.selectedPedestal);
-  const selEval = evaluatePedestal(gameState.selectedPedestal, true);
+  const selPedPos = getPedestalPos(cx, cy, hexRadius, gameState.selectedPedestal), selEval = evaluatePedestal(gameState.selectedPedestal, true);
   ctx.strokeStyle = 'rgba(0, 240, 255, 0.28)'; ctx.setLineDash(new Array(4, 4)); ctx.beginPath();
   ctx.arc(selPedPos.x, selPedPos.y, selEval.range, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
 
@@ -797,20 +783,13 @@ function drawBattle() {
 
 document.getElementById('game-canvas').addEventListener('pointerdown', (e) => {
   if (!gameState.running) return;
-  const rect = e.target.getBoundingClientRect();
-  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const rect = e.target.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
   const cx = rect.width / 2, cy = rect.height / 2, hexRadius = Math.min(rect.width, rect.height) * 0.24;
   for (let i = 0; i < 6; i++) {
     const p = getPedestalPos(cx, cy, hexRadius, i);
     if (Math.hypot(x - p.x, y - p.y) < 26) { gameState.selectedPedestal = i; playSe('hit'); renderGameUI(); break; }
   }
 });
-const FIREBASE_URL = [
-  'https:/',
-  'tsunakan27-default-rtdb.' + 'firebase' + 'io.com',
-  'scores'
-].join('/');
-
 function formatNum(n) {
   if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
   if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
@@ -885,6 +864,7 @@ function renderGameUI() {
     invGrid.appendChild(el);
   });
 }
+
 function onWaveClear() {
   playSe('clear');
   const starGain = Math.floor((3 + gameState.wave * 2) * (1 + meta.skills.coin1 * 0.1));
@@ -922,7 +902,6 @@ function onWaveClear() {
   });
   document.getElementById('reward-modal').classList.add('active');
 }
-
 function endGame(cleared) {
   gameState.running = false; stopBgm();
   if (gameState.mode === 'normal') {
@@ -1045,20 +1024,13 @@ function renderRankingList() {
   });
 }
 
-function openSkillModal() {
-  renderSkillTree();
-  document.getElementById('skill-modal').classList.add('active');
-}
-
+function openSkillModal() { renderSkillTree(); document.getElementById('skill-modal').classList.add('active'); }
 function renderSkillTree() {
   document.getElementById('skill-coins').textContent = meta.coins;
   const list = document.getElementById('skill-list');
   list.innerHTML = '';
   SKILL_DEFS.forEach(sk => {
-    const lv = meta.skills[sk.id] || 0;
-    const unlocked = !sk.req || (meta.skills[sk.req] || 0) > 0;
-    const isMax = lv >= sk.max;
-    const cost = sk.baseCost + lv * sk.step;
+    const lv = meta.skills[sk.id] || 0, unlocked = !sk.req || (meta.skills[sk.req] || 0) > 0, isMax = lv >= sk.max, cost = sk.baseCost + lv * sk.step;
     const div = document.createElement('div');
     div.className = 'px-box-sm skill-node' + (!unlocked ? ' locked' : '');
     const reqObj = sk.req ? SKILL_DEFS.find(x => x.id === sk.req) : null;
@@ -1094,15 +1066,7 @@ function renderSkillTree() {
     btn.style.fontSize = '11px';
     btn.disabled = dis;
     btn.textContent = isMax ? 'MAX' : (cost + '★');
-    btn.onclick = () => {
-      if (!dis) {
-        meta.coins -= cost;
-        meta.skills[sk.id] = lv + 1;
-        saveMeta();
-        playSe('merge');
-        renderSkillTree();
-      }
-    };
+    btn.onclick = () => { if (!dis) { meta.coins -= cost; meta.skills[sk.id] = lv + 1; saveMeta(); playSe('merge'); renderSkillTree(); } };
 
     div.appendChild(leftBox);
     div.appendChild(btn);
@@ -1110,67 +1074,43 @@ function renderSkillTree() {
   });
 }
 
-function recordSeenTower(id) {
-  if (!meta.seenTowers.includes(id)) {
-    meta.seenTowers.push(id);
-    saveMeta();
-  }
-}
-
-function recordSeenEnemy(id) {
-  if (!meta.seenEnemies.includes(id)) {
-    meta.seenEnemies.push(id);
-    saveMeta();
-  }
-}
+function recordSeenTower(id) { if (!meta.seenTowers.includes(id)) { meta.seenTowers.push(id); saveMeta(); } }
+function recordSeenEnemy(id) { if (!meta.seenEnemies.includes(id)) { meta.seenEnemies.push(id); saveMeta(); } }
 
 function addCodexHeader(parent, text, color) {
   const h = document.createElement('div');
-  h.style.color = color;
-  h.style.fontWeight = 'bold';
-  h.style.marginTop = '6px';
+  h.style.color = color; h.style.fontWeight = 'bold'; h.style.marginTop = '6px';
   h.textContent = text;
   parent.appendChild(h);
 }
-
 function addCodexCard(parent, title, titleColor, subText, bodyText, opacity) {
   const card = document.createElement('div');
-  card.className = 'px-box-sm';
-  card.style.padding = '6px 8px';
-  card.style.fontSize = '12px';
+  card.className = 'px-box-sm'; card.style.padding = '6px 8px'; card.style.fontSize = '12px';
   if (opacity) card.style.opacity = opacity;
-
   const top = document.createElement('div');
-  top.style.color = titleColor;
-  top.style.fontWeight = 'bold';
+  top.style.color = titleColor; top.style.fontWeight = 'bold';
   top.textContent = title + ' ' + subText;
   card.appendChild(top);
-
   const desc = document.createElement('div');
-  desc.style.color = 'var(--muted)';
-  desc.style.fontSize = '11px';
+  desc.style.color = 'var(--muted)'; desc.style.fontSize = '11px';
   desc.textContent = bodyText;
   card.appendChild(desc);
-
   parent.appendChild(card);
 }
 
 function openCodexModal() {
   const list = document.getElementById('codex-list');
   list.innerHTML = '';
-
   addCodexHeader(list, '【タワー図鑑】', 'var(--cyan)');
   TOWERS.forEach(t => {
     const seen = meta.seenTowers.includes(t.id);
     addCodexCard(list, seen ? t.name : '？？？', t.color, '[' + t.formula + ']', seen ? t.desc : '未発見のタワー', '1');
   });
-
   addCodexHeader(list, '【エネミー図鑑】', 'var(--pink)');
   ENEMY_TYPES.forEach(e => {
     const seen = meta.seenEnemies.includes(e.id);
     addCodexCard(list, seen ? e.name : '？？？', e.color, '(' + e.sides + '角形)', seen ? e.desc : '未遭遇のポリゴン敵', '1');
   });
-
   const achs = [
     { name: '初陣の防衛者', ok: meta.stats.bestWave >= 5, desc: '通常防衛戦 WAVE 5 到達' },
     { name: '六角数式マスター', ok: meta.stats.bestWave >= 20, desc: '通常防衛戦 WAVE 20 制覇' },
@@ -1181,17 +1121,12 @@ function openCodexModal() {
   achs.forEach(a => {
     addCodexCard(list, (a.ok ? '★ 達成 : ' : '□ 未達成 : ') + a.name, a.ok ? 'var(--green)' : 'var(--muted)', '', a.desc, a.ok ? '1' : '0.45');
   });
-
   document.getElementById('codex-modal').classList.add('active');
 }
 
 function openHelpModal() { document.getElementById('help-modal').classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-function switchScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
-
+function switchScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
 function updateHomeUI() {
   document.getElementById('player-name-input').value = meta.playerName;
   document.getElementById('home-coins').textContent = meta.coins;
@@ -1200,12 +1135,10 @@ function updateHomeUI() {
   document.getElementById('stat-max-power').textContent = formatNum(meta.stats.maxPower);
   document.getElementById('stat-total-kills').textContent = meta.stats.totalKills;
 }
-
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.style.display = 'block';
+  el.textContent = msg; el.style.display = 'block';
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
 }
