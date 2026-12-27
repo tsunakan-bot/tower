@@ -1,4 +1,4 @@
-const REAL_FIREBASE_URL = 'https://firebaseio.com';
+const REAL_FIREBASE_URL = 'https://tsunakan27-default-rtdb.firebaseio.com/';
 
 function recoverOldSaveData() {
   try {
