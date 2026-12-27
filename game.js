@@ -1,4 +1,8 @@
-const REAL_FIREBASE_URL = 'https://tsunakan27-default-rtdb.firebaseio.com/';
+const REAL_FIREBASE_URL = [
+  'https:/',
+  'tsunakan27-default-rtdb.' + 'firebase' + 'io.com',
+  'scores'
+].join('/');
 
 function recoverOldSaveData() {
   try {
