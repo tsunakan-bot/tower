@@ -1500,3 +1500,21 @@ function openNewsModal() {
 window.addEventListener('DOMContentLoaded', () => {
   updateNewsBadge();
 });
+function toggleFullscreen() {
+  const doc = window.document;
+  const docEl = doc.documentElement;
+  const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+  const exitFs = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+  if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+    if (reqFs) {
+      reqFs.call(docEl).catch(() => {
+        showToast('iPhoneは共有ボタン→「ホーム画面に追加」で全画面になります！');
+      });
+    } else {
+      showToast('共有ボタン→「ホーム画面に追加」で全画面になります！');
+    }
+  } else if (exitFs) {
+    exitFs.call(doc);
+  }
+}
