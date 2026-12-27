@@ -485,7 +485,8 @@ function startGame(mode) {
   initAudio(); playSe('clear');
   const dailyRule = (mode === 'daily') ? getTodaysDailyRule() : null;
   const baseHp = (dailyRule && dailyRule.glassHp) ? dailyRule.glassHp : (100 + meta.skills.hp1 * 25);
-  const startGold = dailyRule ? dailyRule.startGold : (120 + meta.skills.coin1 * 15 + (meta.prestige.pGold || 0) * 100);
+  const baseStartGold = (mode === 'normal') ? 140 : 120;
+  const startGold = dailyRule ? dailyRule.startGold : (baseStartGold + meta.skills.coin1 * 15 + (meta.prestige.pGold || 0) * 100);
   const maxW = mode === 'normal' ? 20 : (mode === 'daily' ? 15 : 9999);
 
   gameState = {
@@ -538,9 +539,19 @@ function startWave(w) {
     if (bb) { bb.style.display = 'block'; setTimeout(() => { bb.style.display = 'none'; }, 3200); }
   }
 
-  const count = 7 + Math.floor(w * 2.5);
-  const scaleFactor = w <= 10 ? Math.pow(1.32, w - 1) : (Math.pow(1.32, 9) * Math.pow(1.48, w - 10));
-  const baseHp = Math.floor(28 * scaleFactor + w * 18);
+  const isNormal = (gameState.mode === 'normal');
+  const count = (isNormal && w <= 5) ? (5 + w * 2) : (7 + Math.floor(w * 2.5));
+  let baseHp = 28;
+
+  if (isNormal) {
+    if (w <= 5) baseHp = Math.floor(14 * Math.pow(1.25, w - 1) + w * 4);
+    else if (w <= 10) baseHp = Math.floor(48 * Math.pow(1.38, w - 5));
+    else baseHp = Math.floor(240 * Math.pow(1.48, w - 10));
+  } else {
+    const scaleFactor = w <= 10 ? Math.pow(1.32, w - 1) : (Math.pow(1.32, 9) * Math.pow(1.48, w - 10));
+    baseHp = Math.floor(28 * scaleFactor + w * 18);
+  }
+
   const queue = [];
   for (let i = 0; i < count; i++) {
     let type = getItem(ENEMY_TYPES, 0);
@@ -551,11 +562,13 @@ function startWave(w) {
     if (w >= 7 && i % 8 === 5) type = getItem(ENEMY_TYPES, 5);
     if (w >= 9 && i % 9 === 6) type = getItem(ENEMY_TYPES, 6);
     if (w % 5 === 0 && i === count - 1) type = getItem(ENEMY_TYPES, 7);
-    const eHp = Math.floor(baseHp * type.hpMult);
-    queue.push({ type: type, hp: eHp, maxHp: eHp, delay: i * Math.max(0.28, 1.05 - w * 0.02) });
+    const mult = (isNormal && w === 5 && type.id === 'hex') ? 9.5 : type.hpMult;
+    const eHp = Math.floor(baseHp * mult);
+    const delayStep = (isNormal && w <= 5) ? Math.max(0.35, 1.15 - w * 0.02) : Math.max(0.28, 1.05 - w * 0.02);
+    queue.push({ type: type, hp: eHp, maxHp: eHp, delay: i * delayStep });
   }
   gameState.spawnQueue = queue; gameState.spawnTimer = 0; updateHud();
-}
+} 
 
 function forceNextWave() {
   if (gameState.spawnQueue.length > 0 || gameState.enemies.length > 0) { showToast('敵が残っています！'); return; }
