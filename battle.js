@@ -1,200 +1,189 @@
-function spawnDamagePopup(x, y, amount, isCoin = false) {
-  const isMega = amount >= 1000000;
-  const isCrit = amount >= 100000;
-
-  if (isMega) game.shakeTimer = Math.max(game.shakeTimer, 10);
-  else if (isCrit) game.shakeTimer = Math.max(game.shakeTimer, 5);
-
-  if (game.popups.length > 35) game.popups.shift();
-
-  game.popups.push({
-    x: x + (Math.random() - 0.5) * 14,
-    y: y - 10,
-    text: isCoin ? `+${formatNum(amount)}G` : (isMega ? `${formatNum(amount)}!!` : formatNum(amount)),
-    color: isCoin ? '#fee440' : (isMega ? '#ff0054' : (isCrit ? '#ffd166' : '#ffffff')),
-    scale: isMega ? 1.5 : (isCrit ? 1.25 : 1.0),
-    life: 28
-  });
+function snapPx(val) {
+  return Math.floor(val / 2) * 2;
 }
 
-function damageEnemy(enemy, amount, isFrost) {
-  if (!enemy || enemy.hp <= 0) return;
-  enemy.hp -= amount;
-  spawnDamagePopup(enemy.x, enemy.y, amount, false);
-
-  if (isFrost) enemy.slowTimer = 90;
-  if (enemy.hp <= 0) {
-    SFX.kill();
-    meta.stats.totalKills++;
-    const idx = game.enemies.indexOf(enemy);
-    if (idx !== -1) game.enemies.splice(idx, 1);
-  }
+function drawPixelRect(targetCtx, x, y, w, h, color) {
+  targetCtx.fillStyle = color;
+  targetCtx.fillRect(snapPx(x), snapPx(y), Math.max(2, snapPx(w)), Math.max(2, snapPx(h)));
 }
 
-function updateBattle() {
-  if (game.shakeTimer > 0) game.shakeTimer--;
+function drawPixelPoly(cx, cy, radius, sides, rotAngle, fillColor, strokeColor, lineWidth = 2) {
+  const safeRot = Number.isFinite(rotAngle) ? rotAngle : 0;
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const angle = ((Math.PI * 2) / sides) * i + safeRot;
+    const px = snapPx(cx + Math.cos(angle) * radius);
+    const py = snapPx(cy + Math.sin(angle) * radius);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  if (fillColor) { ctx.fillStyle = fillColor; ctx.fill(); }
+  if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
 
-  for (let i = game.popups.length - 1; i >= 0; i--) {
-    const p = game.popups[i];
-    p.y -= 0.9;
-    p.life--;
-    if (p.life <= 0) game.popups.splice(i, 1);
+function drawPixelStar(cx, cy, outerR, innerR, points, rotAngle, fillColor, strokeColor) {
+  const safeRot = Number.isFinite(rotAngle) ? rotAngle : 0;
+  ctx.beginPath();
+  const total = points * 2;
+  for (let i = 0; i < total; i++) {
+    const r = (i % 2 === 0) ? outerR : innerR;
+    const angle = ((Math.PI * 2) / total) * i + safeRot;
+    const px = snapPx(cx + Math.cos(angle) * r);
+    const py = snapPx(cy + Math.sin(angle) * r);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  if (fillColor) { ctx.fillStyle = fillColor; ctx.fill(); }
+  if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = 2; ctx.stroke(); }
+}
+
+let renderTick = 0;
+
+function render() {
+  if (!ctx || !canvas) return;
+  renderTick++;
+  ctx.save();
+  if (game.shakeTimer > 0) {
+    ctx.translate(snapPx((Math.random() - 0.5) * 8), snapPx((Math.random() - 0.5) * 8));
   }
 
-  if (!game.isWaveActive) return;
+  ctx.fillStyle = '#060712';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const mult = game.speedMult;
-  game.distance += 0.2 * mult;
-  if (game.distance > meta.stats.bestDist) meta.stats.bestDist = game.distance;
-  document.getElementById('ui-dist').innerText = formatNum(game.distance);
+  ctx.strokeStyle = '#10142c';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < canvas.width; x += 24) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 24) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
 
-  if (game.spawnQueue.length > 0) {
-    game.spawnTimer -= mult;
-    if (game.spawnTimer <= 0) {
-      const data = game.spawnQueue.shift();
-      meta.seenEnemies[data.sides] = true;
-      const angle = game.waveDirAngle !== null ? game.waveDirAngle + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
-      game.enemies.push({
-        x: 270 + Math.cos(angle) * 300, y: 270 + Math.sin(angle) * 300,
-        sides: data.sides, hp: data.hp, maxHp: data.maxHp,
-        speed: data.speed, size: data.size, color: data.color, slowTimer: 0
-      });
-      game.spawnTimer = 35;
+  for (let i = 0; i < 28; i++) {
+    const sx = (i * 97 + 30) % canvas.width;
+    const sy = (i * 53 + 20) % canvas.height;
+    drawPixelRect(ctx, sx, sy, 2, 2, i % 3 === 0 ? '#4cc9f0' : '#252a4a');
+  }
+
+  if (!game.isWaveActive && game.waveDirAngle !== null) {
+    const ax = 270 + Math.cos(game.waveDirAngle) * 210;
+    const ay = 270 + Math.sin(game.waveDirAngle) * 210;
+    drawPixelPoly(ax, ay, 14, 3, game.waveDirAngle + Math.PI, '#ef476f', '#ffffff', 2);
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const s1 = game.sockets[i];
+    const s2 = game.sockets[(i + 1) % 6];
+    if (s1 && s2 && s1.towerType && s2.towerType) {
+      ctx.strokeStyle = 'rgba(6, 214, 160, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(snapPx(s1.x), snapPx(s1.y));
+      ctx.lineTo(snapPx(s2.x), snapPx(s2.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
   }
 
-  const dmgReduce = Math.max(0.4, 1 - getSkillLv('guard') * 0.2);
+  const form = getFormationBonus();
+  const coreStroke = form.mult > 1.0 ? '#ffd166' : '#4cc9f0';
+  drawPixelPoly(270, 270, 42, 6, Math.PI / 6, '#101b3d', coreStroke, 4);
+  drawPixelPoly(270, 270, 24, 6, 0, '#1d3557', '#a2d2ff', 2);
+  drawPixelRect(ctx, 266, 266, 8, 8, '#ffd166');
 
-  for (let i = game.enemies.length - 1; i >= 0; i--) {
-    const e = game.enemies[i];
-    if ((e.sides === 9 || e.sides >= 15) && e.hp < e.maxHp) {
-      e.hp = Math.min(e.maxHp, e.hp + (e.maxHp * 0.0025) * mult);
-    }
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 10px "Press Start 2P", "DotGothic16", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('CORE', 270, 294);
 
-    const dx = 270 - e.x, dy = 270 - e.y, dist = Math.hypot(dx, dy);
-    const spd = (e.slowTimer > 0 ? e.speed * 0.45 : e.speed) * mult;
-    if (e.slowTimer > 0) e.slowTimer -= mult;
-    e.x += (dx / dist) * spd; e.y += (dy / dist) * spd;
+  if (Array.isArray(game.sockets)) {
+    game.sockets.forEach(s => {
+      const isSel = (game.selectedSocket === s.index);
+      if (!s.towerType) {
+        drawPixelPoly(s.x, s.y, 26, 6, Math.PI / 6, '#0d1024', isSel ? '#ffd166' : '#3a3d66', isSel ? 3 : 2);
+        ctx.fillStyle = isSel ? '#ffd166' : '#5c677d';
+        ctx.font = '10px "Press Start 2P", "DotGothic16", monospace';
+        ctx.fillText('+', s.x, s.y + 4);
+      } else {
+        const t = TOWER_TYPES[s.towerType];
+        if (isSel) {
+          const syn = getAdjacentSynergy(s.index);
+          const totalRange = t.range + getSkillLv('blt') * 15 + syn.rangeBonus;
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.arc(snapPx(s.x), snapPx(s.y), snapPx(totalRange), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        drawPixelPoly(s.x, s.y, 28, 6, Math.PI / 6, '#14162c', isSel ? '#ffffff' : t.color, isSel ? 4 : 3);
+        drawPixelPoly(s.x, s.y, 14, 6, 0, t.color, '#000000', 2);
+        drawPixelRect(ctx, s.x - 3, s.y - 3, 6, 6, '#ffffff');
 
-    if (dist < 28) {
-      SFX.damage();
-      game.shakeTimer = 8;
-      const rawDmg = e.sides >= 12 ? 50 : (e.sides >= 8 ? 35 : (e.sides >= 5 ? 25 : 15));
-      game.hp -= Math.max(1, Math.round(rawDmg * dmgReduce));
-      game.enemies.splice(i, 1); updateUI();
-      if (game.hp <= 0) {
-        game.isWaveActive = false;
-        setBgmMode('prep');
-        saveMeta();
-        submitOnlineScore();
-        openSkillTree(true);
-        return;
+        const pow = calcTowerPower(s);
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '9px "Press Start 2P", "DotGothic16", monospace';
+        ctx.fillText(formatNum(pow), s.x, s.y + 42);
       }
-    }
-  }
-
-  const spdSkillMult = Math.max(0.35, (1 - getSkillLv('spd1') * 0.08) * (1 - getSkillLv('haste') * 0.15));
-  const bulletSpd = 7 + getSkillLv('blt') * 2;
-
-  game.sockets.forEach(s => {
-    if (!s.towerType) return;
-    if (s.cooldown > 0) { s.cooldown--; return; }
-
-    const power = calcTowerPower(s, true);
-    if (power <= 0) return;
-
-    const t = TOWER_TYPES[s.towerType];
-    const syn = getAdjacentSynergy(s.index);
-    const maxRange = t.range + syn.rangeBonus;
-
-    let target = null, minDist = Infinity;
-    game.enemies.forEach(e => {
-      const dFromTower = Math.hypot(e.x - s.x, e.y - s.y);
-      const dFromCore = Math.hypot(e.x - 270, e.y - 270);
-      if (dFromTower <= maxRange && dFromCore < minDist) { minDist = dFromCore; target = e; }
     });
-
-    if (target) {
-      SFX.shoot(s.towerType);
-      const dmg = s.towerType === 'gatling' ? Math.max(1, Math.floor(power / 2)) : power;
-      const baseRate = s.towerType === 'gatling' ? Math.max(4, 55 - power * 2) : t.fireRate;
-      const ang = Math.atan2(target.y - s.y, target.x - s.x);
-
-      game.bullets.push({
-        x: s.x, y: s.y,
-        vx: Math.cos(ang) * bulletSpd,
-        vy: Math.sin(ang) * bulletSpd,
-        target: target, dmg: dmg, color: t.color,
-        kind: s.towerType, life: 45, hitList: []
-      });
-      s.cooldown = Math.max(3, Math.round((baseRate * spdSkillMult) / syn.speedMult));
-    }
-  });
-
-  for (let i = game.bullets.length - 1; i >= 0; i--) {
-    const b = game.bullets[i];
-
-    if (b.kind === 'laser') {
-      b.x += b.vx * 1.4;
-      b.y += b.vy * 1.4;
-      b.life--;
-      for (let j = game.enemies.length - 1; j >= 0; j--) {
-        const e = game.enemies[j];
-        if (!b.hitList.includes(e) && Math.hypot(e.x - b.x, e.y - b.y) <= e.size + 8) {
-          b.hitList.push(e);
-          damageEnemy(e, b.dmg, false);
-          SFX.hit();
-        }
-      }
-      if (b.life <= 0) game.bullets.splice(i, 1);
-      continue;
-    }
-
-    if (b.target && b.target.hp > 0) {
-      const ang = Math.atan2(b.target.y - b.y, b.target.x - b.x);
-      const spd = Math.hypot(b.vx, b.vy);
-      b.vx = Math.cos(ang) * spd;
-      b.vy = Math.sin(ang) * spd;
-    }
-    b.x += b.vx;
-    b.y += b.vy;
-    b.life--;
-
-    let hitEnemy = null;
-    for (let j = 0; j < game.enemies.length; j++) {
-      const e = game.enemies[j];
-      if (Math.hypot(e.x - b.x, e.y - b.y) <= e.size + 6) {
-        hitEnemy = e;
-        break;
-      }
-    }
-
-    if (hitEnemy || b.life <= 0) {
-      if (hitEnemy) {
-        if (b.kind === 'splash') {
-          const targets = game.enemies.filter(e => Math.hypot(e.x - b.x, e.y - b.y) <= 65);
-          targets.forEach(e => damageEnemy(e, b.dmg, false));
-          SFX.kill();
-        } else if (b.kind === 'miner') {
-          const gain = Math.max(1, Math.floor(Math.sqrt(b.dmg)));
-          meta.coins += gain;
-          document.getElementById('ui-coin').innerText = formatNum(meta.coins);
-          spawnDamagePopup(hitEnemy.x, hitEnemy.y - 12, gain, true);
-          damageEnemy(hitEnemy, Math.max(1, Math.floor(b.dmg * 0.4)), false);
-          SFX.hit();
-        } else {
-          damageEnemy(hitEnemy, b.dmg, b.kind === 'frost');
-          SFX.hit();
-        }
-      }
-      game.bullets.splice(i, 1);
-    }
   }
 
-  if (game.spawnQueue.length === 0 && game.enemies.length === 0) {
-    game.isWaveActive = false;
-    saveMeta();
-    setBgmMode('prep');
-    showWaveReward();
+  if (Array.isArray(game.enemies)) {
+    game.enemies.forEach((e, idx) => {
+      const fill = e.slowTimer > 0 ? '#a8dadc' : e.color;
+      const stroke = e.hitFlash > 0 ? '#ffffff' : '#000000';
+      const rot = (renderTick * 0.03) + idx;
+      if (e.sides === 20) {
+        drawPixelStar(e.x, e.y, e.size, e.size * 0.48, 10, rot, fill, stroke);
+      } else {
+        drawPixelPoly(e.x, e.y, e.size, e.sides, rot, fill, stroke, 3);
+      }
+
+      const barW = Math.max(24, e.size * 2);
+      const barX = e.x - barW / 2;
+      const barY = e.y - e.size - 10;
+      drawPixelRect(ctx, barX - 2, barY - 2, barW + 4, 8, '#000000');
+      drawPixelRect(ctx, barX, barY, barW, 4, '#ef476f');
+      const hpRatio = Math.max(0, e.hp / e.maxHp);
+      drawPixelRect(ctx, barX, barY, barW * hpRatio, 4, '#06d6a0');
+    });
   }
+
+  if (Array.isArray(game.bullets)) {
+    game.bullets.forEach(b => {
+      const kind = b.kind || b.type;
+      const sz = kind === 'splash' ? 8 : (kind === 'sniper' ? 8 : 6);
+      drawPixelRect(ctx, b.x - sz / 2 - 2, b.y - sz / 2 - 2, sz + 4, sz + 4, '#000000');
+      drawPixelRect(ctx, b.x - sz / 2, b.y - sz / 2, sz, sz, b.color);
+    });
+  }
+
+  if (Array.isArray(game.popups)) {
+    game.popups.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / 35);
+      ctx.font = '10px "Press Start 2P", "DotGothic16", monospace';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(p.text, snapPx(p.x) + 2, snapPx(p.y) + 2);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, snapPx(p.x), snapPx(p.y));
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  ctx.restore();
+}
+
+// 元のメインループを復活（二重起動防止付き）
+if (!window._hexLoopStarted) {
+  window._hexLoopStarted = true;
+  function mainGameLoop() {
+    if (typeof updateBattle === 'function') updateBattle();
+    render();
+    requestAnimationFrame(mainGameLoop);
+  }
+  requestAnimationFrame(mainGameLoop);
 }
