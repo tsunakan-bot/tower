@@ -1,7 +1,6 @@
 (function injectPixelFonts() {
   const host = 'fonts.' + 'google' + 'apis.com';
-  const fonts = ['DotGothic16', 'Press+Start+2P'];
-  fonts.forEach(f => {
+  ['DotGothic16', 'Press+Start+2P'].forEach(f => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = ['https:/', host, 'css2?family=' + f + '&display=swap'].join('/');
@@ -29,10 +28,21 @@ const DEFAULT_SKILLS = {
   blk1: 0, mult: 0, unlock2: 0
 };
 
+const DEFAULT_PRESTIGE = {
+  pAtk: 0,
+  pGold: 0,
+  pEvo: 0,
+  pStar: 0
+};
+
 let meta = {
   playerName: 'PLAYER',
   deviceUid: '',
   coins: 0,
+  crystals: 0,
+  prestigeCount: 0,
+  prestige: Object.assign({}, DEFAULT_PRESTIGE),
+  dailyClearedDate: '',
   skills: Object.assign({}, DEFAULT_SKILLS),
   stats: { bestWave: 0, bestEndlessWave: 0, bestDist: 0, totalKills: 0, maxPower: 0 },
   seenEnemies: [],
@@ -47,6 +57,10 @@ function loadMeta() {
       if (parsed.playerName) meta.playerName = String(parsed.playerName).slice(0, 12);
       if (parsed.deviceUid) meta.deviceUid = parsed.deviceUid;
       if (typeof parsed.coins === 'number') meta.coins = parsed.coins;
+      if (typeof parsed.crystals === 'number') meta.crystals = parsed.crystals;
+      if (typeof parsed.prestigeCount === 'number') meta.prestigeCount = parsed.prestigeCount;
+      if (parsed.prestige) meta.prestige = Object.assign({}, DEFAULT_PRESTIGE, parsed.prestige);
+      if (parsed.dailyClearedDate) meta.dailyClearedDate = parsed.dailyClearedDate;
       if (parsed.skills) meta.skills = Object.assign({}, DEFAULT_SKILLS, parsed.skills);
       if (parsed.stats) meta.stats = Object.assign({}, meta.stats, parsed.stats);
       if (Array.isArray(parsed.seenEnemies)) meta.seenEnemies = parsed.seenEnemies;
@@ -58,7 +72,6 @@ function loadMeta() {
   }
   saveMeta();
 }
-
 function recoverOldSaveData() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -118,6 +131,7 @@ function savePlayerName() {
     playSe('coin');
   }
 }
+
 const SKILL_DEFS = [
   { id: 'root', name: '六角コア覚醒', desc: '全タワー基本出力 +10%/Lv', max: 10, baseCost: 15, step: 15, req: null },
   { id: 'atk1', name: '演算増幅器', desc: '基礎ダメージ倍率 +12%/Lv', max: 10, baseCost: 25, step: 20, req: 'root' },
@@ -136,7 +150,6 @@ const SKILL_DEFS = [
   { id: 'mult', name: '乗算触媒', desc: '乗算(×)ブロック出現率＆初期値UP', max: 5, baseCost: 55, step: 45, req: 'blk1' },
   { id: 'unlock2', name: '高度兵装解放', desc: 'Lv1:範囲＆貫通 / Lv2:採掘＆テスラ / Lv3:階乗オベリスク解放', max: 3, baseCost: 50, step: 90, req: 'root' }
 ];
-
 const TOWERS = [
   { id: 'basic', name: '基本六角砲', short: '基本砲', color: '#00f0ff', rate: 1.0, range: 195, formula: '((A + B) × C)^P', unlockLv: 0, desc: 'バランス型の標準砲台' },
   { id: 'rapid', name: '連射ヘックス', short: '連射砲', color: '#05ffa1', rate: 2.3, range: 175, formula: '(A + B + C)^P', unlockLv: 0, desc: '合計値が高いほど超高速連射！シールド破りに有効' },
@@ -267,8 +280,25 @@ function setItem(arr, idx, val) {
   if (arr) arr.splice(idx, 1, val);
 }
 
+const DAILY_RULES = [
+  { id: 'no_mul', name: '乗算禁止の試練', desc: '乗算(×)ブロックが出現しない！代わり初期GOLD 350G', startGold: 350, enemySpd: 1.0, towerSpd: 1.0, noMul: true, allTowers: false, starReward: 120 },
+  { id: 'turbo', name: '超高速オーバークロック', desc: '敵移動速度 1.7倍 ／ 全タワー攻撃速度 2.2倍！', startGold: 150, enemySpd: 1.7, towerSpd: 2.2, noMul: false, allTowers: false, starReward: 140 },
+  { id: 'all_open', name: '全兵装・特殊ブロック祭り', desc: '全9種タワー最初から解放！特殊ブロック出現率大幅UP', startGold: 180, enemySpd: 1.15, towerSpd: 1.15, noMul: false, allTowers: true, starReward: 150 },
+  { id: 'glass', name: '背水の陣・ワンパン防衛', desc: 'コア最大HPが 20 に固定される代わり全出力 2.5倍！', startGold: 200, enemySpd: 1.0, towerSpd: 1.0, noMul: false, allTowers: false, glassHp: 20, glassAtk: 2.5, starReward: 160 }
+];
+
+function getTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+function getTodaysDailyRule() {
+  const d = new Date();
+  const seed = d.getFullYear() * 366 + (d.getMonth() + 1) * 31 + d.getDate();
+  return getItem(DAILY_RULES, seed % DAILY_RULES.length);
+}
+
 let gameState = {
-  running: false, mode: 'normal', wave: 1, maxWave: 20, hp: 100, maxHp: 100,
+  running: false, mode: 'normal', dailyRule: null, wave: 1, maxWave: 20, hp: 100, maxHp: 100,
   gold: 100, speed: 1, kills: 0, maxPower: 0, earnedStars: 0, shake: 0,
   selectedPedestal: 0, selectedSlot: 0, selectedInvIdx: -1,
   pedestals: [], inventory: [], enemies: [], bullets: [], particles: [], floats: [], lightnings: [],
@@ -277,29 +307,29 @@ let gameState = {
   buffs: { atkMult: 1, spdMult: 1, goldMult: 1, critBonus: 0 }
 };
 
-function createBlock(type, val, sub) {
-  return { uid: Math.random().toString(36).slice(2, 9), type: type, val: val, sub: sub || '' };
+function createBlock(type, val, sub, rarity) {
+  return { uid: Math.random().toString(36).slice(2, 9), type: type, val: val, sub: sub || '', rarity: rarity || 'N' };
 }
 function getBlockLabel(b) {
   if (!b) return '-';
-  if (b.type === 'num') return String(b.val);
-  if (b.type === 'mul') return '×' + b.val;
-  if (b.type === 'pow') return '^' + b.val;
+  const tag = b.rarity && b.rarity !== 'N' ? ('[' + b.rarity + ']') : '';
+  if (b.type === 'num') return tag + b.val;
+  if (b.type === 'mul') return tag + '×' + b.val;
+  if (b.type === 'pow') return tag + '^' + b.val;
   if (b.type === 'spc') {
-    if (b.sub === 'copy') return '左コピー';
-    if (b.sub === 'rand') return '1~25乱数';
-    if (b.sub === 'res') return '隣共鳴';
-    if (b.sub === 'mir') return '対称ミラー';
-    if (b.sub === 'pi') return '黄金π';
+    if (b.sub === 'copy') return tag + '左コピー';
+    if (b.sub === 'rand') return tag + '1~25乱数';
+    if (b.sub === 'res') return tag + '隣共鳴';
+    if (b.sub === 'mir') return tag + '対称ミラー';
+    if (b.sub === 'pi') return tag + '黄金π';
   }
   return '?';
 }
 function getBlockClass(b) {
   if (!b) return '';
-  if (b.type === 'num') return 'blk-num';
-  if (b.type === 'mul') return 'blk-mul';
-  if (b.type === 'pow') return 'blk-pow';
-  return 'blk-spc';
+  let base = b.type === 'num' ? 'blk-num' : (b.type === 'mul' ? 'blk-mul' : (b.type === 'pow' ? 'blk-pow' : 'blk-spc'));
+  if (b.rarity && b.rarity !== 'N') base += ' rar-' + b.rarity;
+  return base;
 }
 
 function canEquipBlock(towerId, slotIdx, block) {
@@ -351,14 +381,18 @@ function factorialSafe(n) {
   for (let i = 2; i <= capped; i++) res *= i;
   return res;
 }
+
 function calcFormationBonuses() {
   const activePeds = gameState.pedestals.filter(p => getItem(p.slots, 0) || getItem(p.slots, 1) || getItem(p.slots, 2));
   const activeCount = activePeds.length;
   const uniqueTypes = new Set(activePeds.map(p => p.towerId));
   const syn2Mult = 1 + meta.skills.syn2 * 0.15;
-  let globalMult = (1 + meta.skills.root * 0.10 + meta.skills.atk1 * 0.12) * gameState.buffs.atkMult;
+  const prestigeMult = Math.pow(2, meta.prestige.pAtk || 0);
+  const dailyAtk = (gameState.dailyRule && gameState.dailyRule.glassAtk) ? gameState.dailyRule.glassAtk : 1;
+  let globalMult = (1 + meta.skills.root * 0.10 + meta.skills.atk1 * 0.12) * gameState.buffs.atkMult * prestigeMult * dailyAtk;
   const tags = [];
 
+  if (prestigeMult > 1) tags.push('転生神域×' + prestigeMult);
   if (activeCount === 6 && meta.skills.hexall > 0) {
     globalMult *= (1 + meta.skills.hexall * 0.10);
     tags.push('六位一体+' + (meta.skills.hexall * 10) + '%');
@@ -419,35 +453,44 @@ function evaluatePedestal(pedIdx, isPreview) {
     formulaStr = '((' + a + ' + ' + b + ') × ' + c + ')^' + p;
   }
 
+  let rarAtk = 1, rarSpd = 1, rarCrit = 0, goldBonus = 1;
+  for (let s = 0; s < 4; s++) {
+    const sb = getItem(ped.slots, s);
+    if (!sb) continue;
+    if (sb.type === 'spc' && sb.sub === 'pi') goldBonus += 0.5;
+    if (sb.rarity === 'R') { rarSpd *= 1.35; }
+    else if (sb.rarity === 'SR') { rarCrit += 0.25; goldBonus += 0.4; }
+    else if (sb.rarity === 'UR') { rarAtk *= 2.5; rarSpd *= 1.5; rarCrit += 0.35; }
+  }
+
   const resForm = calcFormationBonuses();
   const adjCount = (resForm.isActive((pedIdx + 5) % 6) ? 1 : 0) + (resForm.isActive((pedIdx + 1) % 6) ? 1 : 0);
   const adjBonus = 1 + adjCount * (0.12 + meta.skills.syn1 * 0.05);
-  let finalPower = Math.floor(baseVal * resForm.globalMult * adjBonus);
+  let finalPower = Math.floor(baseVal * resForm.globalMult * adjBonus * rarAtk);
   if (finalPower >= 1000 && meta.skills.over > 0) {
     finalPower = Math.floor(finalPower * (1 + meta.skills.over * 0.15));
   }
 
-  let fireRate = tower.rate * (1 + meta.skills.spd1 * 0.08) * gameState.buffs.spdMult;
+  const dailySpd = (gameState.dailyRule && gameState.dailyRule.towerSpd) ? gameState.dailyRule.towerSpd : 1;
+  let fireRate = tower.rate * (1 + meta.skills.spd1 * 0.08) * gameState.buffs.spdMult * rarSpd * dailySpd;
   if (tower.id === 'rapid') {
     fireRate *= (1 + Math.min(4.0, (a + b + (getItem(ped.slots, 2) ? c : 0)) * 0.06)) * (1 + meta.skills.haste * 0.12);
   }
   if (tower.id === 'laser' || tower.id === 'tesla') fireRate *= (1 + meta.skills.haste * 0.12);
 
-  let goldBonus = 1;
-  for (let s = 0; s < 4; s++) {
-    const sb = getItem(ped.slots, s);
-    if (sb && sb.type === 'spc' && sb.sub === 'pi') goldBonus += 0.5;
-  }
-
-  return { power: finalPower, formulaStr: formulaStr, fireRate: fireRate, range: tower.range + meta.skills.blt * 8, tower: tower, goldBonus: goldBonus };
+  return { power: finalPower, formulaStr: formulaStr, fireRate: fireRate, range: tower.range + meta.skills.blt * 8, tower: tower, goldBonus: goldBonus, rarCrit: rarCrit };
 }
 
 function startGame(mode) {
   initAudio(); playSe('clear');
-  const baseHp = 100 + meta.skills.hp1 * 25;
+  const dailyRule = (mode === 'daily') ? getTodaysDailyRule() : null;
+  const baseHp = (dailyRule && dailyRule.glassHp) ? dailyRule.glassHp : (100 + meta.skills.hp1 * 25);
+  const startGold = dailyRule ? dailyRule.startGold : (120 + meta.skills.coin1 * 15 + (meta.prestige.pGold || 0) * 100);
+  const maxW = mode === 'normal' ? 20 : (mode === 'daily' ? 15 : 9999);
+
   gameState = {
-    running: true, mode: mode, wave: 1, maxWave: mode === 'normal' ? 20 : 9999,
-    hp: baseHp, maxHp: baseHp, gold: 120 + meta.skills.coin1 * 15,
+    running: true, mode: mode, dailyRule: dailyRule, wave: 1, maxWave: maxW,
+    hp: baseHp, maxHp: baseHp, gold: startGold,
     speed: 1, kills: 0, maxPower: 0, earnedStars: 0, shake: 0,
     selectedPedestal: 0, selectedSlot: 0, selectedInvIdx: -1,
     pedestals: Array.from({ length: 6 }, (_, i) => ({ index: i, towerId: 'basic', slots: new Array(null, null, null, null), cooldown: 0, recoil: 0, jamTimer: 0 })),
@@ -456,22 +499,28 @@ function startGame(mode) {
     blockCost: 25, powCost: 80, buffs: { atkMult: 1, spdMult: 1, goldMult: 1, critBonus: 0 }
   };
   const initCount = 4 + meta.skills.blk1;
-  gameState.inventory.push(createBlock('num', 2), createBlock('num', 3), createBlock('mul', 2));
-  for (let i = 3; i < initCount; i++) gameState.inventory.push(generateRandomBlock(false));
+  gameState.inventory.push(createBlock('num', 2), createBlock('num', 3));
+  if (!dailyRule || !dailyRule.noMul) gameState.inventory.push(createBlock('mul', 2));
+  while (gameState.inventory.length < initCount) gameState.inventory.push(generateRandomBlock(false));
+
   setItem(getItem(gameState.pedestals, 0).slots, 0, gameState.inventory.shift());
   setItem(getItem(gameState.pedestals, 0).slots, 1, gameState.inventory.shift());
   recordSeenTower('basic');
   switchScreen('game-screen');
-  document.getElementById('hud-mode').textContent = mode === 'normal' ? 'NORMAL' : 'ENDLESS';
+  document.getElementById('hud-mode').textContent = mode === 'normal' ? 'NORMAL' : (mode === 'daily' ? 'DAILY' : 'ENDLESS');
   document.getElementById('btn-speed').textContent = 'x1';
   startWave(1); renderGameUI(); startBgm(); requestAnimationFrame(gameLoop);
 }
 
 function generateRandomBlock(allowPow) {
-  const r = Math.random(), mulBias = 0.25 + meta.skills.mult * 0.04;
+  const r = Math.random();
+  const noMul = gameState.dailyRule && gameState.dailyRule.noMul;
+  const mulBias = noMul ? 0 : (0.25 + meta.skills.mult * 0.04);
+  const spcBias = (gameState.dailyRule && gameState.dailyRule.allTowers) ? 0.32 : 0.18;
+
   if (allowPow && r < 0.14) return createBlock('pow', 2);
   if (r < mulBias) return createBlock('mul', meta.skills.mult >= 3 && Math.random() < 0.35 ? 3 : 2);
-  if (r < mulBias + 0.18) {
+  if (r < mulBias + spcBias) {
     const spcs = new Array('copy', 'rand', 'res', 'mir', 'pi');
     return createBlock('spc', 1, getItem(spcs, Math.floor(Math.random() * spcs.length)));
   }
@@ -512,15 +561,11 @@ function forceNextWave() {
   if (gameState.spawnQueue.length > 0 || gameState.enemies.length > 0) { showToast('敵が残っています！'); return; }
   startWave(gameState.wave + 1); playSe('coin');
 }
-
 function toggleSpeed() {
   gameState.speed = gameState.speed === 1 ? 2 : (gameState.speed === 2 ? 3 : 1);
   document.getElementById('btn-speed').textContent = 'x' + gameState.speed;
 }
-
-function confirmQuit() {
-  if (confirm('防衛を終了してリザルトへ進みますか？')) endGame(false);
-}
+function confirmQuit() { if (confirm('防衛を終了してリザルトへ進みますか？')) endGame(false); }
 
 function buyBlock() {
   if (gameState.gold < gameState.blockCost) { showToast('GOLDが足りません！'); return; }
@@ -530,7 +575,6 @@ function buyBlock() {
   gameState.inventory.push(generateRandomBlock(false));
   playSe('coin'); renderGameUI();
 }
-
 function buyPowerBlock() {
   if (gameState.gold < gameState.powCost) { showToast('GOLDが足りません！'); return; }
   if (gameState.inventory.length >= 18) { showToast('手持ちがいっぱいです！'); return; }
@@ -540,6 +584,9 @@ function buyPowerBlock() {
   playSe('coin'); renderGameUI();
 }
 
+const RARITY_RANK = { N: 0, R: 1, SR: 2, UR: 3 };
+const RARITY_LIST = new Array('N', 'R', 'SR', 'UR');
+
 function canMergeBlocks(a, b) {
   if (!a || !b || a.uid === b.uid || a.type !== b.type || a.type === 'spc') return false;
   if (a.type === 'pow') return a.val === b.val && a.val < 6;
@@ -547,9 +594,15 @@ function canMergeBlocks(a, b) {
 }
 
 function mergeTwoBlocks(a, b) {
-  if (a.type === 'pow') return createBlock('pow', Math.min(6, a.val + 1));
-  if (a.type === 'mul') return createBlock('mul', a.val + 1);
-  return createBlock('num', Math.floor(a.val * 1.8) + 1);
+  const baseRank = Math.max(RARITY_RANK[a.rarity || 'N'], RARITY_RANK[b.rarity || 'N']);
+  const evoChance = 0.16 + (meta.prestige.pEvo || 0) * 0.08;
+  let newRank = baseRank;
+  if (newRank < 3 && Math.random() < evoChance) newRank++;
+  const newRarity = getItem(RARITY_LIST, newRank);
+
+  if (a.type === 'pow') return createBlock('pow', Math.min(6, a.val + 1), '', newRarity);
+  if (a.type === 'mul') return createBlock('mul', a.val + 1, '', newRarity);
+  return createBlock('num', Math.floor(a.val * 1.8) + 1, '', newRarity);
 }
 
 function clickInvBlock(idx) {
@@ -559,27 +612,21 @@ function clickInvBlock(idx) {
     const first = getItem(gameState.inventory, gameState.selectedInvIdx);
     if (canMergeBlocks(first, clicked)) {
       const merged = mergeTwoBlocks(first, clicked);
-      const hi = Math.max(gameState.selectedInvIdx, idx);
-      const lo = Math.min(gameState.selectedInvIdx, idx);
-      gameState.inventory.splice(hi, 1);
-      gameState.inventory.splice(lo, 1);
-      gameState.inventory.push(merged);
-      gameState.selectedInvIdx = -1;
+      const hi = Math.max(gameState.selectedInvIdx, idx), lo = Math.min(gameState.selectedInvIdx, idx);
+      gameState.inventory.splice(hi, 1); gameState.inventory.splice(lo, 1);
+      gameState.inventory.push(merged); gameState.selectedInvIdx = -1;
       playSe('merge');
-      showToast('合成成功！ → ' + getBlockLabel(merged));
-      renderGameUI();
-      return;
+      const evoMsg = merged.rarity !== 'N' ? (' ✨レア進化 [' + merged.rarity + ']！') : '';
+      showToast('合成成功！ → ' + getBlockLabel(merged) + evoMsg);
+      renderGameUI(); return;
     } else if (first && first.type === 'pow' && clicked.type === 'pow' && (first.val >= 6 || clicked.val >= 6)) {
       showToast('累乗ブロックの合成上限は ^6 までです！');
-      gameState.selectedInvIdx = -1;
-      renderGameUI();
-      return;
+      gameState.selectedInvIdx = -1; renderGameUI(); return;
     }
   }
   gameState.selectedInvIdx = (gameState.selectedInvIdx === idx) ? -1 : idx;
   renderGameUI();
 }
-
 function selectSlot(slotIdx) {
   const ped = getItem(gameState.pedestals, gameState.selectedPedestal);
   if (gameState.selectedInvIdx !== -1) {
@@ -594,75 +641,58 @@ function selectSlot(slotIdx) {
     setItem(ped.slots, slotIdx, blk);
     gameState.inventory.splice(gameState.selectedInvIdx, 1);
     if (old) gameState.inventory.push(old);
-    gameState.selectedInvIdx = -1;
-    gameState.selectedSlot = slotIdx;
-    playSe('coin');
-    renderGameUI();
-    return;
+    gameState.selectedInvIdx = -1; gameState.selectedSlot = slotIdx;
+    playSe('coin'); renderGameUI(); return;
   }
   if (gameState.selectedSlot === slotIdx && getItem(ped.slots, slotIdx)) {
     if (gameState.inventory.length < 18) {
       gameState.inventory.push(getItem(ped.slots, slotIdx));
       setItem(ped.slots, slotIdx, null);
       playSe('hit');
-    } else {
-      showToast('手持ちがいっぱいです');
-    }
+    } else showToast('手持ちがいっぱいです');
   }
-  gameState.selectedSlot = slotIdx;
-  renderGameUI();
+  gameState.selectedSlot = slotIdx; renderGameUI();
 }
 
 function autoMergeAll() {
-  let mergedCount = 0;
-  let loop = true;
+  let mergedCount = 0, loop = true;
   while (loop) {
     loop = false;
     for (let i = 0; i < gameState.inventory.length; i++) {
       for (let j = i + 1; j < gameState.inventory.length; j++) {
         if (canMergeBlocks(getItem(gameState.inventory, i), getItem(gameState.inventory, j))) {
           const res = mergeTwoBlocks(getItem(gameState.inventory, i), getItem(gameState.inventory, j));
-          gameState.inventory.splice(j, 1);
-          gameState.inventory.splice(i, 1);
-          gameState.inventory.push(res);
-          mergedCount++;
-          loop = true;
-          break;
+          gameState.inventory.splice(j, 1); gameState.inventory.splice(i, 1);
+          gameState.inventory.push(res); mergedCount++; loop = true; break;
         }
       }
       if (loop) break;
     }
   }
   if (mergedCount > 0) {
-    playSe('merge');
-    showToast(mergedCount + '回 一括合成しました！');
-    gameState.selectedInvIdx = -1;
-    renderGameUI();
-  } else {
-    showToast('合成できるペアがありません');
-  }
+    playSe('merge'); showToast(mergedCount + '回 一括合成しました！');
+    gameState.selectedInvIdx = -1; renderGameUI();
+  } else showToast('合成できるペアがありません');
 }
 
 function selectTowerType(towerId) {
   const t = TOWERS.find(x => x.id === towerId);
   if (!t) return;
-  if (meta.skills.unlock2 < t.unlockLv) {
-    showToast('スキル「高度兵装解放 Lv.' + t.unlockLv + '」が必要です');
-    return;
+  const allOpen = gameState.dailyRule && gameState.dailyRule.allTowers;
+  if (!allOpen && meta.skills.unlock2 < t.unlockLv) {
+    showToast('スキル「高度兵装解放 Lv.' + t.unlockLv + '」が必要です'); return;
   }
   const ped = getItem(gameState.pedestals, gameState.selectedPedestal);
-  ped.towerId = towerId;
-  recordSeenTower(towerId);
+  ped.towerId = towerId; recordSeenTower(towerId);
   if (towerId !== 'prism' && getItem(ped.slots, 2) && getItem(ped.slots, 2).type !== 'mul') {
     gameState.inventory.push(getItem(ped.slots, 2));
     setItem(ped.slots, 2, null);
     showToast('枠Cの非乗算ブロックを手持ちに戻しました');
   }
-  playSe('coin');
-  renderGameUI();
+  playSe('coin'); renderGameUI();
 }
-const PED_NAMES = new Array('#1(上)', '#2(右上)', '#3(右下)', '#4(下)', '#5(左下)', '#6(左上)');
 
+const PED_NAMES = new Array('#1(上)', '#2(右上)', '#3(右下)', '#4(下)', '#5(左下)', '#6(左上)');
 function getPedestalPos(cx, cy, radius, idx) {
   const angle = -Math.PI / 2 + (idx * Math.PI) / 3;
   return { x: Math.round(cx + Math.cos(angle) * radius), y: Math.round(cy + Math.sin(angle) * radius) };
@@ -715,7 +745,7 @@ function updateBattle(dt) {
       if (target) {
         ped.cooldown = 1 / Math.max(0.2, evalRes.fireRate); ped.recoil = 4;
         const ang = Math.atan2(target.y - pPos.y, target.x - pPos.x), bSpd = 270 * (1 + meta.skills.blt * 0.15);
-        const isCrit = Math.random() < (meta.skills.crit * 0.04 + gameState.buffs.critBonus);
+        const isCrit = Math.random() < (meta.skills.crit * 0.04 + gameState.buffs.critBonus + evalRes.rarCrit);
         const dmg = isCrit ? Math.floor(evalRes.power * 2.5) : evalRes.power;
         gameState.bullets.push({ x: pPos.x, y: pPos.y, vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd, dmg: dmg, isCrit: isCrit, towerId: ped.towerId, goldBonus: evalRes.goldBonus, color: evalRes.tower.color, life: 1.5, hitIds: new Set() });
         playSe('shoot');
@@ -752,6 +782,7 @@ function updateBattle(dt) {
     }
   }
 
+  const dSpd = (gameState.dailyRule && gameState.dailyRule.enemySpd) ? gameState.dailyRule.enemySpd : 1;
   for (let i = gameState.enemies.length - 1; i >= 0; i--) {
     const e = getItem(gameState.enemies, i);
     if (e.hp <= 0) { gameState.enemies.splice(i, 1); continue; }
@@ -768,7 +799,7 @@ function updateBattle(dt) {
         showToast('⚠ ボスが台座 #' + (targetPed.index + 1) + ' をジャミング！');
       }
     }
-    const spdMult = e.slowTimer > 0 ? 0.45 : 1.0, ang = Math.atan2(cy - e.y, cx - e.x);
+    const spdMult = (e.slowTimer > 0 ? 0.45 : 1.0) * dSpd, ang = Math.atan2(cy - e.y, cx - e.x);
     e.x += Math.cos(ang) * e.type.speed * spdMult * dt; e.y += Math.sin(ang) * e.type.speed * spdMult * dt;
     if (Math.hypot(e.x - cx, e.y - cy) < 22) {
       gameState.hp = Math.max(0, gameState.hp - (e.type.id === 'hex' ? 25 : 10));
@@ -870,13 +901,11 @@ function drawBattle() {
     ctx.fillStyle = '#000'; ctx.fillRect(ex - bw / 2 - 1, ey - r - 8, bw + 2, 5);
     ctx.fillStyle = '#05ffa1'; ctx.fillRect(ex - bw / 2, ey - r - 7, Math.round(bw * ratio), 3);
   }
-
   for (const b of gameState.bullets) {
     const bx = Math.round(b.x / 2) * 2, by = Math.round(b.y / 2) * 2, sz = b.towerId === 'cannon' ? 8 : (b.towerId === 'fact' ? 9 : 5);
     ctx.fillStyle = b.isCrit ? '#ffd600' : b.color; ctx.fillRect(bx - sz / 2, by - sz / 2, sz, sz);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx - 1, by - 1, 2, 2);
   }
-
   for (const p of gameState.particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3); }
   ctx.font = '10px "Press Start 2P", monospace';
   for (const f of gameState.floats) {
@@ -896,21 +925,18 @@ document.getElementById('game-canvas').addEventListener('pointerdown', (e) => {
   }
 });
 const NUM_UNITS = new Array('', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td');
-
 function formatNum(n) {
   if (!isFinite(n)) return 'INF';
   if (n < 1000) return String(Math.floor(n));
   const tier = Math.floor(Math.log10(Math.abs(n)) / 3);
-  if (tier >= NUM_UNITS.length) {
-    return n.toExponential(2).replace('+', '');
-  }
+  if (tier >= NUM_UNITS.length) return n.toExponential(2).replace('+', '');
   const scaled = n / Math.pow(10, tier * 3);
   const dec = scaled >= 100 ? 0 : (scaled >= 10 ? 1 : 2);
   return scaled.toFixed(dec) + getItem(NUM_UNITS, tier);
 }
 
 function updateHud() {
-  document.getElementById('hud-wave').textContent = gameState.mode === 'normal' ? ('WAVE ' + gameState.wave + '/20') : ('WAVE ' + gameState.wave);
+  document.getElementById('hud-wave').textContent = gameState.mode === 'normal' ? ('WAVE ' + gameState.wave + '/20') : (gameState.mode === 'daily' ? ('WAVE ' + gameState.wave + '/15') : ('WAVE ' + gameState.wave));
   document.getElementById('hud-gold').textContent = formatNum(gameState.gold);
   document.getElementById('hud-hp-text').textContent = gameState.hp + '/' + gameState.maxHp;
   document.getElementById('hud-hp-bar').style.width = Math.max(0, (gameState.hp / gameState.maxHp) * 100) + '%';
@@ -932,23 +958,14 @@ function renderGameUI() {
 
   const tRow = document.getElementById('tower-buttons');
   tRow.innerHTML = '';
+  const allOpen = gameState.dailyRule && gameState.dailyRule.allTowers;
   TOWERS.forEach(t => {
-    const unlocked = meta.skills.unlock2 >= t.unlockLv;
+    const unlocked = allOpen || (meta.skills.unlock2 >= t.unlockLv);
     const btn = document.createElement('div');
     btn.className = 'tower-chip' + (ped.towerId === t.id ? ' active' : '') + (!unlocked ? ' locked' : '');
-
-    const s1 = document.createElement('span');
-    s1.style.color = t.color;
-    s1.style.fontWeight = 'bold';
-    s1.textContent = t.short;
-
-    const s2 = document.createElement('span');
-    s2.style.fontSize = '9px';
-    s2.style.color = 'var(--muted)';
-    s2.textContent = unlocked ? '選択' : ('要Lv' + t.unlockLv);
-
-    btn.appendChild(s1);
-    btn.appendChild(s2);
+    const s1 = document.createElement('span'); s1.style.color = t.color; s1.style.fontWeight = 'bold'; s1.textContent = t.short;
+    const s2 = document.createElement('span'); s2.style.fontSize = '9px'; s2.style.color = 'var(--muted)'; s2.textContent = unlocked ? '選択' : ('要Lv' + t.unlockLv);
+    btn.appendChild(s1); btn.appendChild(s2);
     btn.onclick = () => selectTowerType(t.id);
     tRow.appendChild(btn);
   });
@@ -978,12 +995,125 @@ function renderGameUI() {
   });
 }
 
+function openDailyModal() {
+  const rule = getTodaysDailyRule();
+  const today = getTodayStr();
+  const cleared = meta.dailyClearedDate === today;
+  const body = document.getElementById('daily-body');
+  body.innerHTML = '';
+
+  const card = document.createElement('div');
+  card.className = 'daily-card';
+  const lines = new Array(
+    '【本日の日付】 ' + today,
+    '【特別ルール】 ' + rule.name,
+    rule.desc,
+    '【初回クリア報酬】 ★ +' + rule.starReward + ' スター'
+  );
+  lines.forEach((txt, i) => {
+    const d = document.createElement('div');
+    d.style.color = i === 1 ? 'var(--yellow)' : 'var(--text)';
+    d.style.fontWeight = i === 1 ? 'bold' : 'normal';
+    d.textContent = txt;
+    card.appendChild(d);
+  });
+
+  const btn = document.createElement('button');
+  btn.className = 'px-btn green';
+  btn.style.marginTop = '8px';
+  btn.textContent = cleared ? '本日クリア済み（再挑戦する）' : '▶ デイリー防衛戦を開始する';
+  btn.onclick = () => { closeModal('daily-modal'); startGame('daily'); };
+  card.appendChild(btn);
+  body.appendChild(card);
+  document.getElementById('daily-modal').classList.add('active');
+}
+
+function calcPrestigeGain() {
+  const w = meta.stats.bestEndlessWave || 0;
+  if (w < 60) return 0;
+  return Math.max(1, Math.floor(Math.pow(w - 59, 1.35) + Math.log10((meta.stats.maxPower || 1) + 1)));
+}
+
+function openPrestigeModal() {
+  document.getElementById('prestige-crystals').textContent = formatNum(meta.crystals);
+  const body = document.getElementById('prestige-body');
+  body.innerHTML = '';
+  const canPrestige = (meta.stats.bestEndlessWave || 0) >= 60;
+  const gain = calcPrestigeGain();
+
+  const topCard = document.createElement('div');
+  topCard.className = 'prestige-card';
+  const info1 = document.createElement('div');
+  info1.style.color = 'var(--yellow)';
+  info1.style.fontWeight = 'bold';
+  info1.textContent = '解放条件: エンドレス WAVE 60 到達 (現在最高: WAVE ' + (meta.stats.bestEndlessWave || 0) + ')';
+  topCard.appendChild(info1);
+
+  const info2 = document.createElement('div');
+  info2.style.fontSize = '12px';
+  info2.textContent = '転生すると所持★と通常スキルツリーがリセットされ、代わりに転生クリスタルを獲得します（最高記録・図鑑は維持）。';
+  topCard.appendChild(info2);
+
+  const pBtn = document.createElement('button');
+  pBtn.className = 'px-btn purple';
+  pBtn.disabled = !canPrestige;
+  pBtn.textContent = canPrestige ? ('🔮 転生を実行する (+' + gain + ' 🔮獲得)') : '🔒 エンドレス WAVE 60 未到達';
+  pBtn.onclick = () => {
+    if (canPrestige && confirm('★スターと通常スキルツリーをリセットして転生しますか？')) {
+      meta.crystals += gain;
+      meta.prestigeCount = (meta.prestigeCount || 0) + 1;
+      meta.coins = 0;
+      meta.skills = Object.assign({}, DEFAULT_SKILLS);
+      saveMeta();
+      playSe('clear');
+      showToast('転生完了！ +' + gain + ' 🔮獲得！');
+      openPrestigeModal();
+    }
+  };
+  topCard.appendChild(pBtn);
+  body.appendChild(topCard);
+
+  const pDefs = [
+    { id: 'pAtk', name: '神域の演算', desc: '全タワー最終出力 永久 ×2倍/Lv (現在 ×' + Math.pow(2, meta.prestige.pAtk || 0) + ')', base: 1, step: 2 },
+    { id: 'pGold', name: '転生者の軍資金', desc: '開始時初期GOLD 永久 +100G/Lv', base: 1, step: 1 },
+    { id: 'pEvo', name: 'レア進化の祝福', desc: '合成時レア進化(R/SR/UR)確率 +8%/Lv', base: 2, step: 2 },
+    { id: 'pStar', name: '星屑の輪廻', desc: 'WAVEクリア獲得スター 永久 +25%/Lv', base: 1, step: 2 }
+  ];
+  pDefs.forEach(pd => {
+    const lv = meta.prestige[pd.id] || 0;
+    const cost = pd.base + lv * pd.step;
+    const row = document.createElement('div');
+    row.className = 'px-box-sm skill-node';
+    const left = document.createElement('div'); left.style.flex = '1';
+    const t = document.createElement('div'); t.style.color = 'var(--purple)'; t.style.fontWeight = 'bold'; t.textContent = pd.name + ' [Lv.' + lv + ']';
+    const d = document.createElement('div'); d.style.fontSize = '11px'; d.textContent = pd.desc;
+    left.appendChild(t); left.appendChild(d);
+
+    const b = document.createElement('button');
+    b.className = 'px-btn purple'; b.style.padding = '6px 8px'; b.style.fontSize = '11px';
+    b.disabled = meta.crystals < cost;
+    b.textContent = cost + '🔮';
+    b.onclick = () => {
+      if (meta.crystals >= cost) {
+        meta.crystals -= cost;
+        meta.prestige[pd.id] = lv + 1;
+        saveMeta(); playSe('merge'); openPrestigeModal();
+      }
+    };
+    row.appendChild(left); row.appendChild(b);
+    body.appendChild(row);
+  });
+  document.getElementById('prestige-modal').classList.add('active');
+}
 function onWaveClear() {
   playSe('clear');
-  const starGain = Math.floor((3 + gameState.wave * 2) * (1 + meta.skills.coin1 * 0.1));
+  const pStarMult = 1 + (meta.prestige.pStar || 0) * 0.25;
+  const starGain = Math.floor((3 + gameState.wave * 2) * (1 + meta.skills.coin1 * 0.1) * pStarMult);
   gameState.earnedStars += starGain;
   meta.coins += starGain;
+
   if (gameState.mode === 'normal' && gameState.wave >= 20) { endGame(true); return; }
+  if (gameState.mode === 'daily' && gameState.wave >= 15) { endGame(true); return; }
 
   const choices = [
     { title: 'ブロック支給パック', desc: 'ランダムなブロックを2個獲得する', action: () => { for (let i = 0; i < 2; i++) if (gameState.inventory.length < 18) gameState.inventory.push(generateRandomBlock(true)); } },
@@ -997,19 +1127,9 @@ function onWaveClear() {
   shuffled.forEach(c => {
     const div = document.createElement('div');
     div.className = 'px-box-sm reward-card';
-
-    const tEl = document.createElement('div');
-    tEl.style.color = 'var(--yellow)';
-    tEl.style.fontWeight = 'bold';
-    tEl.textContent = '▶ ' + c.title;
-
-    const dEl = document.createElement('div');
-    dEl.style.fontSize = '12px';
-    dEl.style.color = 'var(--text)';
-    dEl.textContent = c.desc;
-
-    div.appendChild(tEl);
-    div.appendChild(dEl);
+    const tEl = document.createElement('div'); tEl.style.color = 'var(--yellow)'; tEl.style.fontWeight = 'bold'; tEl.textContent = '▶ ' + c.title;
+    const dEl = document.createElement('div'); dEl.style.fontSize = '12px'; dEl.style.color = 'var(--text)'; dEl.textContent = c.desc;
+    div.appendChild(tEl); div.appendChild(dEl);
     div.onclick = () => { c.action(); closeModal('reward-modal'); renderGameUI(); startWave(gameState.wave + 1); };
     box.appendChild(div);
   });
@@ -1018,9 +1138,17 @@ function onWaveClear() {
 
 function endGame(cleared) {
   gameState.running = false; stopBgm();
+  let dailyBonus = 0;
   if (gameState.mode === 'normal') {
     const reached = cleared ? 20 : gameState.wave;
     if (reached > meta.stats.bestWave) meta.stats.bestWave = reached;
+  } else if (gameState.mode === 'daily') {
+    if (cleared && meta.dailyClearedDate !== getTodayStr() && gameState.dailyRule) {
+      meta.dailyClearedDate = getTodayStr();
+      dailyBonus = gameState.dailyRule.starReward;
+      meta.coins += dailyBonus;
+      gameState.earnedStars += dailyBonus;
+    }
   } else if (gameState.wave > meta.stats.bestEndlessWave) {
     meta.stats.bestEndlessWave = gameState.wave;
   }
@@ -1029,27 +1157,22 @@ function endGame(cleared) {
   if (gameState.wave > meta.stats.bestDist) meta.stats.bestDist = gameState.wave;
   saveMeta(); submitScoreToFirebase();
 
-  document.getElementById('result-title').textContent = cleared ? '★ ALL 20 WAVES CLEAR! ★' : 'CORE DESTROYED - GAME OVER';
-  const modeStr = gameState.mode === 'normal' ? '通常防衛戦' : 'エンドレス';
+  document.getElementById('result-title').textContent = cleared ? '★ STAGE CLEAR! ★' : 'CORE DESTROYED - GAME OVER';
+  const modeStr = gameState.mode === 'normal' ? '通常防衛戦' : (gameState.mode === 'daily' ? 'デイリー挑戦' : 'エンドレス');
   const rBody = document.getElementById('result-body');
   rBody.innerHTML = '';
 
   const card = document.createElement('div');
-  card.className = 'px-box-sm';
-  card.style.padding = '10px';
+  card.className = 'px-box-sm'; card.style.padding = '10px';
   const lines = new Array(
     'モード: ' + modeStr,
     '到達WAVE: ' + gameState.wave,
     '最大単発出力: ' + formatNum(gameState.maxPower),
     '今回撃破数: ' + gameState.kills + ' 体',
-    '獲得スター: +' + gameState.earnedStars + ' ★',
+    '獲得スター: +' + formatNum(gameState.earnedStars) + ' ★' + (dailyBonus > 0 ? (' (初回デイリー +' + dailyBonus + '★含む)') : ''),
     '※オンラインランキングへ自動送信しました'
   );
-  lines.forEach(txt => {
-    const p = document.createElement('div');
-    p.textContent = txt;
-    card.appendChild(p);
-  });
+  lines.forEach(txt => { const p = document.createElement('div'); p.textContent = txt; card.appendChild(p); });
   rBody.appendChild(card);
   document.getElementById('result-modal').classList.add('active');
 }
@@ -1083,9 +1206,7 @@ async function openRankingModal() {
     const data = await res.json();
     cachedScores = data ? Object.values(data).filter(item => item && typeof item === 'object') : [];
     renderRankingList();
-  } catch (e) {
-    listEl.textContent = '通信エラーが発生しました';
-  }
+  } catch (e) { listEl.textContent = '通信エラーが発生しました'; }
 }
 
 function switchRankTab(tab, btn) {
@@ -1100,44 +1221,20 @@ function renderRankingList() {
   const sorted = [...cachedScores].sort((a, b) => (Number(b[currentRankTab]) || 0) - (Number(a[currentRankTab]) || 0)).slice(0, 30);
   listEl.innerHTML = '';
   if (sorted.length === 0) { listEl.textContent = 'まだスコアが登録されていません'; return; }
-
   sorted.forEach((entry, idx) => {
     const isYou = entry.uid === meta.deviceUid;
     const val = Number(entry[currentRankTab]) || 0;
     const valLabel = currentRankTab === 'power' ? formatNum(val) : currentRankTab === 'kills' ? formatNum(val) + '体' : 'WAVE ' + val;
-
-    const row = document.createElement('div');
-    row.className = 'rank-row' + (isYou ? ' you' : '');
-
+    const row = document.createElement('div'); row.className = 'rank-row' + (isYou ? ' you' : '');
     const left = document.createElement('div');
-    const rNum = document.createElement('span');
-    rNum.style.color = idx < 3 ? 'var(--yellow)' : 'var(--muted)';
-    rNum.style.fontWeight = 'bold';
-    rNum.textContent = '#' + (idx + 1) + ' ';
+    const rNum = document.createElement('span'); rNum.style.color = idx < 3 ? 'var(--yellow)' : 'var(--muted)'; rNum.style.fontWeight = 'bold'; rNum.textContent = '#' + (idx + 1) + ' ';
     left.appendChild(rNum);
-
-    const nSpan = document.createElement('span');
-    nSpan.textContent = entry.name || 'PLAYER';
-    left.appendChild(nSpan);
-
-    if (isYou) {
-      const yBadge = document.createElement('span');
-      yBadge.className = 'you-badge';
-      yBadge.textContent = 'YOU';
-      left.appendChild(yBadge);
-    }
-
-    const right = document.createElement('div');
-    right.style.color = 'var(--cyan)';
-    right.style.fontWeight = 'bold';
-    right.textContent = valLabel;
-
-    row.appendChild(left);
-    row.appendChild(right);
-    listEl.appendChild(row);
+    const nSpan = document.createElement('span'); nSpan.textContent = entry.name || 'PLAYER'; left.appendChild(nSpan);
+    if (isYou) { const yBadge = document.createElement('span'); yBadge.className = 'you-badge'; yBadge.textContent = 'YOU'; left.appendChild(yBadge); }
+    const right = document.createElement('div'); right.style.color = 'var(--cyan)'; right.style.fontWeight = 'bold'; right.textContent = valLabel;
+    row.appendChild(left); row.appendChild(right); listEl.appendChild(row);
   });
 }
-
 const TREE_POS = {
   root:    { x: 280, y: 260, short: '六角コア' },
   atk1:    { x: 280, y: 175, short: '演算増幅' },
@@ -1170,6 +1267,7 @@ function openSkillModal() {
     }
   }, 30);
 }
+
 function renderSkillTree() {
   const prevVp = document.getElementById('tree-vp');
   const savedLeft = prevVp ? prevVp.scrollLeft : null;
@@ -1186,22 +1284,19 @@ function renderSkillTree() {
   const canvas = document.createElement('div');
   canvas.className = 'tree-canvas';
 
-  const svg = document.createElementNS('http://w3.org', 'svg');
+  const svgNs = ['http:/', 'www.' + 'w3.org', '2000', 'svg'].join('/');
+  const svg = document.createElementNS(svgNs, 'svg');
   svg.setAttribute('class', 'tree-lines');
   svg.setAttribute('viewBox', '0 0 560 520');
 
   SKILL_DEFS.forEach(sk => {
     if (!sk.req) return;
-    const p1 = TREE_POS[sk.req];
-    const p2 = TREE_POS[sk.id];
+    const p1 = TREE_POS[sk.req], p2 = TREE_POS[sk.id];
     if (!p1 || !p2) return;
-    const line = document.createElementNS('http://w3.org', 'line');
-    line.setAttribute('x1', p1.x);
-    line.setAttribute('y1', p1.y);
-    line.setAttribute('x2', p2.x);
-    line.setAttribute('y2', p2.y);
-    const parentLv = meta.skills[sk.req] || 0;
-    const myLv = meta.skills[sk.id] || 0;
+    const line = document.createElementNS(svgNs, 'line');
+    line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+    line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+    const parentLv = meta.skills[sk.req] || 0, myLv = meta.skills[sk.id] || 0;
     line.setAttribute('stroke', myLv > 0 ? '#ffd600' : (parentLv > 0 ? '#00f0ff' : '#2a3954'));
     line.setAttribute('stroke-width', myLv > 0 ? '4' : '2');
     svg.appendChild(line);
@@ -1216,27 +1311,13 @@ function renderSkillTree() {
     const isMax = lv >= sk.max;
 
     const node = document.createElement('div');
-    node.className = 't-node' +
-      (isMax ? ' maxed' : (unlocked ? ' unlocked' : ' locked')) +
-      (selectedSkillId === sk.id ? ' selected' : '');
-    node.style.left = pos.x + 'px';
-    node.style.top = pos.y + 'px';
+    node.className = 't-node' + (isMax ? ' maxed' : (unlocked ? ' unlocked' : ' locked')) + (selectedSkillId === sk.id ? ' selected' : '');
+    node.style.left = pos.x + 'px'; node.style.top = pos.y + 'px';
 
-    const nName = document.createElement('div');
-    nName.className = 't-node-name';
-    nName.textContent = pos.short;
-
-    const nLv = document.createElement('div');
-    nLv.className = 't-node-lv';
-    nLv.textContent = lv + '/' + sk.max;
-
-    node.appendChild(nName);
-    node.appendChild(nLv);
-    node.onclick = () => {
-      selectedSkillId = sk.id;
-      renderSkillTree();
-      playSe('hit');
-    };
+    const nName = document.createElement('div'); nName.className = 't-node-name'; nName.textContent = pos.short;
+    const nLv = document.createElement('div'); nLv.className = 't-node-lv'; nLv.textContent = lv + '/' + sk.max;
+    node.appendChild(nName); node.appendChild(nLv);
+    node.onclick = () => { selectedSkillId = sk.id; renderSkillTree(); playSe('hit'); };
     canvas.appendChild(node);
   });
 
@@ -1257,151 +1338,112 @@ function renderSkillTree() {
 
   const dBox = document.createElement('div');
   dBox.className = 'tree-detail-box';
-
-  const info = document.createElement('div');
-  info.style.flex = '1';
+  const info = document.createElement('div'); info.style.flex = '1';
 
   const title = document.createElement('div');
   title.style.color = isMax ? 'var(--yellow)' : 'var(--cyan)';
-  title.style.fontWeight = 'bold';
-  title.style.fontSize = '13px';
+  title.style.fontWeight = 'bold'; title.style.fontSize = '13px';
   title.textContent = selSk.name + ' [Lv.' + lv + '/' + selSk.max + ']';
   info.appendChild(title);
 
   const desc = document.createElement('div');
-  desc.style.fontSize = '11px';
-  desc.style.color = 'var(--text)';
-  desc.style.marginTop = '2px';
+  desc.style.fontSize = '11px'; desc.style.color = 'var(--text)'; desc.style.marginTop = '2px';
   desc.textContent = selSk.desc;
   info.appendChild(desc);
 
   if (!unlocked) {
     const reqObj = SKILL_DEFS.find(x => x.id === selSk.req);
     const reqLine = document.createElement('div');
-    reqLine.style.fontSize = '10px';
-    reqLine.style.color = 'var(--pink)';
+    reqLine.style.fontSize = '10px'; reqLine.style.color = 'var(--pink)';
     reqLine.textContent = '解放条件: ' + (reqObj ? reqObj.name : '') + ' Lv.1以上';
     info.appendChild(reqLine);
   }
 
   const upBtn = document.createElement('button');
   upBtn.className = 'px-btn yellow';
-  upBtn.style.padding = '8px 10px';
-  upBtn.style.fontSize = '12px';
+  upBtn.style.padding = '8px 10px'; upBtn.style.fontSize = '12px';
   upBtn.disabled = dis;
   upBtn.textContent = isMax ? 'MAX' : ('強化 ' + formatNum(cost) + '★');
   upBtn.onclick = () => {
-    if (!dis) {
-      meta.coins -= cost;
-      meta.skills[selSk.id] = lv + 1;
-      saveMeta();
-      playSe('merge');
-      renderSkillTree();
-    }
+    if (!dis) { meta.coins -= cost; meta.skills[selSk.id] = lv + 1; saveMeta(); playSe('merge'); renderSkillTree(); }
   };
 
-  dBox.appendChild(info);
-  dBox.appendChild(upBtn);
+  dBox.appendChild(info); dBox.appendChild(upBtn);
   list.appendChild(dBox);
 }
 
-function recordSeenTower(id) {
-  if (!meta.seenTowers.includes(id)) {
-    meta.seenTowers.push(id);
-    saveMeta();
-  }
-}
-
-function recordSeenEnemy(id) {
-  if (!meta.seenEnemies.includes(id)) {
-    meta.seenEnemies.push(id);
-    saveMeta();
-  }
-}
+function recordSeenTower(id) { if (!meta.seenTowers.includes(id)) { meta.seenTowers.push(id); saveMeta(); } }
+function recordSeenEnemy(id) { if (!meta.seenEnemies.includes(id)) { meta.seenEnemies.push(id); saveMeta(); } }
 
 function addCodexHeader(parent, text, color) {
   const h = document.createElement('div');
-  h.style.color = color;
-  h.style.fontWeight = 'bold';
-  h.style.marginTop = '6px';
-  h.textContent = text;
+  h.style.color = color; h.style.fontWeight = 'bold'; h.style.marginTop = '6px'; h.textContent = text;
   parent.appendChild(h);
 }
-
 function addCodexCard(parent, title, titleColor, subText, bodyText, opacity) {
   const card = document.createElement('div');
-  card.className = 'px-box-sm';
-  card.style.padding = '6px 8px';
-  card.style.fontSize = '12px';
+  card.className = 'px-box-sm'; card.style.padding = '6px 8px'; card.style.fontSize = '12px';
   if (opacity) card.style.opacity = opacity;
-
   const top = document.createElement('div');
-  top.style.color = titleColor;
-  top.style.fontWeight = 'bold';
-  top.textContent = title + ' ' + subText;
+  top.style.color = titleColor; top.style.fontWeight = 'bold'; top.textContent = title + ' ' + subText;
   card.appendChild(top);
-
   const desc = document.createElement('div');
-  desc.style.color = 'var(--muted)';
-  desc.style.fontSize = '11px';
-  desc.textContent = bodyText;
+  desc.style.color = 'var(--muted)'; desc.style.fontSize = '11px'; desc.textContent = bodyText;
   card.appendChild(desc);
-
   parent.appendChild(card);
 }
 
 function openCodexModal() {
   const list = document.getElementById('codex-list');
   list.innerHTML = '';
-
   addCodexHeader(list, '【タワー図鑑】', 'var(--cyan)');
   TOWERS.forEach(t => {
     const seen = meta.seenTowers.includes(t.id);
     addCodexCard(list, seen ? t.name : '？？？', t.color, '[' + t.formula + ']', seen ? t.desc : '未発見のタワー', '1');
   });
-
   addCodexHeader(list, '【エネミー図鑑】', 'var(--pink)');
   ENEMY_TYPES.forEach(e => {
     const seen = meta.seenEnemies.includes(e.id);
     addCodexCard(list, seen ? e.name : '？？？', e.color, '(' + e.sides + '角形)', seen ? e.desc : '未遭遇のポリゴン敵', '1');
   });
-
   const achs = [
     { name: '初陣の防衛者', ok: meta.stats.bestWave >= 5, desc: '通常防衛戦 WAVE 5 到達' },
     { name: '六角数式マスター', ok: meta.stats.bestWave >= 20, desc: '通常防衛戦 WAVE 20 制覇' },
     { name: 'メガパワー演算', ok: meta.stats.maxPower >= 1000000, desc: '単発出力 1.00M 達成' },
     { name: 'テラ級インフレ', ok: meta.stats.maxPower >= 1e12, desc: '単発出力 1.00T(兆) 達成' },
+    { name: '転生の扉', ok: (meta.prestigeCount || 0) >= 1, desc: 'エンドレス WAVE 60 到達＆初転生' },
     { name: 'ポリゴンハンター', ok: meta.stats.totalKills >= 500, desc: '累計撃破数 500体 達成' }
   ];
   addCodexHeader(list, '【実績バッジ】', 'var(--yellow)');
   achs.forEach(a => {
     addCodexCard(list, (a.ok ? '★ 達成 : ' : '□ 未達成 : ') + a.name, a.ok ? 'var(--green)' : 'var(--muted)', '', a.desc, a.ok ? '1' : '0.45');
   });
-
   document.getElementById('codex-modal').classList.add('active');
 }
 
 function openHelpModal() { document.getElementById('help-modal').classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-function switchScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
+function switchScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
 
 function updateHomeUI() {
   document.getElementById('player-name-input').value = meta.playerName;
   document.getElementById('home-coins').textContent = formatNum(meta.coins);
+  document.getElementById('home-crystals').textContent = formatNum(meta.crystals || 0);
   document.getElementById('stat-best-wave').textContent = meta.stats.bestWave;
   document.getElementById('stat-best-endless').textContent = meta.stats.bestEndlessWave;
   document.getElementById('stat-max-power').textContent = formatNum(meta.stats.maxPower);
   document.getElementById('stat-total-kills').textContent = formatNum(meta.stats.totalKills);
+  const pBtn = document.getElementById('btn-prestige-open');
+  if (pBtn) {
+    const canP = (meta.stats.bestEndlessWave || 0) >= 60;
+    pBtn.textContent = canP ? ('🔮 転生 (' + (meta.prestigeCount || 0) + '回済)') : '🔮 転生 (要W60)';
+  }
 }
 
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.style.display = 'block';
+  el.textContent = msg; el.style.display = 'block';
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
 }
