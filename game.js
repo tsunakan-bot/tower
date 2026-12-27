@@ -1171,6 +1171,10 @@ function openSkillModal() {
   }, 30);
 }
 function renderSkillTree() {
+  const prevVp = document.getElementById('tree-vp');
+  const savedLeft = prevVp ? prevVp.scrollLeft : null;
+  const savedTop = prevVp ? prevVp.scrollTop : null;
+
   document.getElementById('skill-coins').textContent = formatNum(meta.coins);
   const list = document.getElementById('skill-list');
   list.innerHTML = '';
@@ -1238,6 +1242,11 @@ function renderSkillTree() {
 
   vp.appendChild(canvas);
   list.appendChild(vp);
+
+  if (savedLeft !== null && savedTop !== null) {
+    vp.scrollLeft = savedLeft;
+    vp.scrollTop = savedTop;
+  }
 
   const selSk = SKILL_DEFS.find(x => x.id === selectedSkillId) || SKILL_DEFS[0];
   const lv = meta.skills[selSk.id] || 0;
