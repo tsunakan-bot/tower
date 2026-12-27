@@ -261,12 +261,7 @@ function setItem(arr, idx, val) {
   if (arr) arr.splice(idx, 1, val);
 }
 
-const DAILY_RULES = [
-  { id: 'no_mul', name: '乗算禁止の試練', desc: '乗算(×)ブロックが出現しない！代わり初期GOLD 350G', startGold: 350, enemySpd: 1.0, towerSpd: 1.0, noMul: true, allTowers: false, starReward: 120 },
-  { id: 'turbo', name: '超高速オーバークロック', desc: '敵移動速度 1.7倍 ／ 全タワー攻撃速度 2.2倍！', startGold: 150, enemySpd: 1.7, towerSpd: 2.2, noMul: false, allTowers: false, starReward: 140 },
-  { id: 'all_open', name: '全兵装・特殊ブロック祭り', desc: '全9種タワー最初から解放！特殊ブロック出現率大幅UP', startGold: 180, enemySpd: 1.15, towerSpd: 1.15, noMul: false, allTowers: true, starReward: 150 },
-  { id: 'glass', name: '背水の陣・ワンパン防衛', desc: 'コア最大HPが 20 に固定される代わり全出力 2.5倍！', startGold: 200, enemySpd: 1.0, towerSpd: 1.0, noMul: false, allTowers: false, glassHp: 20, glassAtk: 2.5, starReward: 160 }
-];
+const DAILY_RULES = Array.isArray(window.GAME_DAILY) ? window.GAME_DAILY : [];
 
 function getTodayStr() {
   const d = new Date();
@@ -1449,4 +1444,59 @@ window.addEventListener('DOMContentLoaded', () => {
     restoreFromFirebaseByName(meta.playerName);
   }
   startHomeAnim();
+});
+
+function getNewsList() {
+  return Array.isArray(window.GAME_NEWS) ? window.GAME_NEWS.slice(0, 5) : [];
+}
+
+function updateNewsBadge() {
+  const btn = document.getElementById('btn-news-open');
+  const list = getNewsList();
+  if (!btn || list.length === 0) return;
+  const latestId = getItem(list, 0).id;
+  const seenId = localStorage.getItem('hexFormulaNewsSeen') || '';
+  btn.innerHTML = '';
+  btn.appendChild(document.createTextNode('📢 お知らせ'));
+  if (seenId !== latestId) {
+    const b = document.createElement('span');
+    b.className = 'new-badge';
+    b.textContent = 'NEW!';
+    btn.appendChild(b);
+  }
+}
+
+function openNewsModal() {
+  const newsData = getNewsList();
+  if (newsData.length > 0) {
+    localStorage.setItem('hexFormulaNewsSeen', getItem(newsData, 0).id);
+    updateNewsBadge();
+  }
+  const list = document.getElementById('news-list');
+  list.innerHTML = '';
+  if (newsData.length === 0) list.textContent = '現在お知らせはありません';
+  newsData.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'px-box-sm news-card';
+    const head = document.createElement('div');
+    head.style.display = 'flex'; head.style.justifyContent = 'space-between'; head.style.fontSize = '11px';
+    const tag = document.createElement('span');
+    tag.style.color = item.color || 'var(--yellow)'; tag.style.fontWeight = 'bold'; tag.textContent = '[' + (item.tag || 'INFO') + ']';
+    const dt = document.createElement('span');
+    dt.style.color = 'var(--muted)'; dt.textContent = item.date || '';
+    head.appendChild(tag); head.appendChild(dt); card.appendChild(head);
+    const ttl = document.createElement('div');
+    ttl.style.color = 'var(--text)'; ttl.style.fontWeight = 'bold'; ttl.textContent = item.title || '';
+    card.appendChild(ttl);
+    const body = document.createElement('div');
+    body.style.color = 'var(--muted)'; body.style.fontSize = '11px'; body.style.whiteSpace = 'pre-line'; body.textContent = item.body || '';
+    card.appendChild(body);
+    list.appendChild(card);
+  });
+  document.getElementById('news-modal').classList.add('active');
+  playSe('coin');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  updateNewsBadge();
 });
