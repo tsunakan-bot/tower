@@ -668,8 +668,14 @@ function selectTowerType(towerId) {
   const t = TOWERS.find(x => x.id === towerId);
   if (!t) return;
   const allOpen = gameState.dailyRule && gameState.dailyRule.allTowers;
-  if (!allOpen && meta.skills.unlock2 < t.unlockLv) {
-    showToast('スキル「高度兵装解放 Lv.' + t.unlockLv + '」が必要です'); return;
+  if (t.prestigeOnly) {
+    if (!allOpen && !(meta.prestige && meta.prestige.pFact > 0)) {
+      showToast('🔮 転生ショップで「階乗オベリスク解放」が必要です！');
+      return;
+    }
+  } else if (!allOpen && meta.skills.unlock2 < t.unlockLv) {
+    showToast('スキル「高度兵装解放 Lv.' + t.unlockLv + '」が必要です');
+    return;
   }
   const ped = getItem(gameState.pedestals, gameState.selectedPedestal);
   ped.towerId = towerId; recordSeenTower(towerId);
@@ -948,12 +954,15 @@ function renderGameUI() {
   const tRow = document.getElementById('tower-buttons');
   tRow.innerHTML = '';
   const allOpen = gameState.dailyRule && gameState.dailyRule.allTowers;
-  TOWERS.forEach(t => {
-    const unlocked = allOpen || (meta.skills.unlock2 >= t.unlockLv);
+  　TOWERS.forEach(t => {
+    const unlocked = t.prestigeOnly
+      ? (allOpen || Boolean(meta.prestige && meta.prestige.pFact > 0))
+      : (allOpen || meta.skills.unlock2 >= t.unlockLv);
     const btn = document.createElement('div');
     btn.className = 'tower-chip' + (ped.towerId === t.id ? ' active' : '') + (!unlocked ? ' locked' : '');
     const s1 = document.createElement('span'); s1.style.color = t.color; s1.style.fontWeight = 'bold'; s1.textContent = t.short;
-    const s2 = document.createElement('span'); s2.style.fontSize = '9px'; s2.style.color = 'var(--muted)'; s2.textContent = unlocked ? '選択' : ('要Lv' + t.unlockLv);
+    const s2 = document.createElement('span'); s2.style.fontSize = '9px'; s2.style.color = 'var(--muted)';
+    s2.textContent = unlocked ? '選択' : (t.prestigeOnly ? '要転生' : ('要Lv' + t.unlockLv));
     btn.appendChild(s1); btn.appendChild(s2);
     btn.onclick = () => selectTowerType(t.id);
     tRow.appendChild(btn);
@@ -1063,6 +1072,7 @@ function openPrestigeModal() {
   body.appendChild(topCard);
 
   const pDefs = [
+    { id: 'pFact', name: '禁断の階乗砲解放', desc: '超火力タワー「階乗オベリスク」を永久解放する', base: 5, step: 0, max: 1 },
     { id: 'pAtk', name: '神域の演算', desc: '全タワー最終出力 永久 ×2倍/Lv (現在 ×' + Math.pow(2, meta.prestige.pAtk || 0) + ')', base: 1, step: 2 },
     { id: 'pGold', name: '転生者の軍資金', desc: '開始時初期GOLD 永久 +100G/Lv', base: 1, step: 1 },
     { id: 'pEvo', name: 'レア進化の祝福', desc: '合成時レア進化(R/SR/UR)確率 +8%/Lv', base: 2, step: 2 },
@@ -1070,20 +1080,22 @@ function openPrestigeModal() {
   ];
   pDefs.forEach(pd => {
     const lv = meta.prestige[pd.id] || 0;
+    const isMax = pd.max && lv >= pd.max;
     const cost = pd.base + lv * pd.step;
     const row = document.createElement('div');
     row.className = 'px-box-sm skill-node';
     const left = document.createElement('div'); left.style.flex = '1';
-    const t = document.createElement('div'); t.style.color = 'var(--purple)'; t.style.fontWeight = 'bold'; t.textContent = pd.name + ' [Lv.' + lv + ']';
+    const t = document.createElement('div'); t.style.color = isMax ? 'var(--yellow)' : 'var(--purple)'; t.style.fontWeight = 'bold';
+    t.textContent = pd.name + (pd.max ? (isMax ? ' [解放済]' : ' [未解放]') : (' [Lv.' + lv + ']'));
     const d = document.createElement('div'); d.style.fontSize = '11px'; d.textContent = pd.desc;
     left.appendChild(t); left.appendChild(d);
 
     const b = document.createElement('button');
     b.className = 'px-btn purple'; b.style.padding = '6px 8px'; b.style.fontSize = '11px';
-    b.disabled = meta.crystals < cost;
-    b.textContent = cost + '🔮';
+    b.disabled = isMax || meta.crystals < cost;
+    b.textContent = isMax ? '済' : (cost + '🔮');
     b.onclick = () => {
-      if (meta.crystals >= cost) {
+      if (!isMax && meta.crystals >= cost) {
         meta.crystals -= cost;
         meta.prestige[pd.id] = lv + 1;
         saveMeta(); playSe('merge'); openPrestigeModal();
@@ -1092,6 +1104,7 @@ function openPrestigeModal() {
     row.appendChild(left); row.appendChild(b);
     body.appendChild(row);
   });
+
   document.getElementById('prestige-modal').classList.add('active');
 }
 function onWaveClear() {
