@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>HEX FORMULA TD - 六角形数式防衛</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,6 +25,7 @@
         <span style="font-size:12px;color:var(--muted);">NAME:</span>
         <input type="text" id="player-name-input" class="px-input" maxlength="12" placeholder="PLAYER">
         <button class="px-btn cyan" style="padding:4px 8px;font-size:12px;" onclick="savePlayerName()">保存</button>
+        <button class="px-btn" id="btn-fs" onclick="toggleFullscreen()">⛶</button>
       </div>
       <div style="display:flex;gap:10px;align-items:center;">
         <div class="coin-badge">★ <span id="home-coins">0</span></div>
