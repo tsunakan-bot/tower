@@ -61,7 +61,11 @@ function loadMeta() {
       if (typeof parsed.prestigeCount === 'number') meta.prestigeCount = parsed.prestigeCount;
       if (parsed.prestige) meta.prestige = Object.assign({}, DEFAULT_PRESTIGE, parsed.prestige);
       if (parsed.dailyClearedDate) meta.dailyClearedDate = parsed.dailyClearedDate;
-      if (parsed.skills) meta.skills = Object.assign({}, DEFAULT_SKILLS, parsed.skills);
+      if (parsed.skills && typeof parsed.skills === 'object') {
+        Object.keys(parsed.skills).forEach(k => {
+          meta.skills[k] = Number(parsed.skills[k]) || 0;
+        });
+      }
       if (parsed.stats) meta.stats = Object.assign({}, meta.stats, parsed.stats);
       if (Array.isArray(parsed.seenEnemies)) meta.seenEnemies = parsed.seenEnemies;
       if (Array.isArray(parsed.seenTowers)) meta.seenTowers = parsed.seenTowers;
