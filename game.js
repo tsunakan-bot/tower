@@ -1204,5 +1204,9 @@ function showToast(msg) {
 
 window.addEventListener('DOMContentLoaded', () => {
   loadMeta();
+  recoverOldSaveData();
+  if (meta.playerName && meta.playerName !== 'PLAYER') {
+    restoreFromFirebaseByName(meta.playerName);
+  }
   startHomeAnim();
 });
