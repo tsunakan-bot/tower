@@ -73,6 +73,7 @@ function loadMeta() {
   saveMeta();
 }
 function recoverOldSaveData() {
+  if (localStorage.getItem('hexFormulaMigratedV4') === '1') return;
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -83,18 +84,24 @@ function recoverOldSaveData() {
           if (old.playerName && meta.playerName === 'PLAYER') meta.playerName = old.playerName;
           if (old.deviceUid) meta.deviceUid = old.deviceUid;
           if (typeof old.coins === 'number' && old.coins > meta.coins) meta.coins = old.coins;
-          if (old.skills) meta.skills = Object.assign({}, meta.skills, old.skills);
+          if (old.skills) {
+            Object.keys(old.skills).forEach(skId => {
+              const oldLv = Number(old.skills[skId]) || 0;
+              const curLv = Number(meta.skills[skId]) || 0;
+              if (oldLv > curLv) meta.skills[skId] = oldLv;
+            });
+          }
           if (old.stats) {
             meta.stats.bestWave = Math.max(meta.stats.bestWave, old.stats.bestWave || 0);
             meta.stats.bestEndlessWave = Math.max(meta.stats.bestEndlessWave, old.stats.bestEndlessWave || 0);
             meta.stats.maxPower = Math.max(meta.stats.maxPower, old.stats.maxPower || 0);
             meta.stats.totalKills = Math.max(meta.stats.totalKills, old.stats.totalKills || 0);
           }
-          saveMeta();
-          return;
         }
       }
     }
+    localStorage.setItem('hexFormulaMigratedV4', '1');
+    saveMeta();
   } catch (e) {}
 }
 
