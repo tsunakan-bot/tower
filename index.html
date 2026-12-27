@@ -25,7 +25,6 @@
         <span style="font-size:12px;color:var(--muted);">NAME:</span>
         <input type="text" id="player-name-input" class="px-input" maxlength="12" placeholder="PLAYER">
         <button class="px-btn cyan" style="padding:4px 8px;font-size:12px;" onclick="savePlayerName()">保存</button>
-        <button class="px-btn" id="btn-fs" onclick="toggleFullscreen()">⛶</button>
       </div>
       <div style="display:flex;gap:10px;align-items:center;">
         <div class="coin-badge">★ <span id="home-coins">0</span></div>
@@ -77,6 +76,7 @@
         <button class="px-btn green" id="btn-next-wave" onclick="forceNextWave()">次WAVE</button>
         <button class="px-btn" id="btn-speed" onclick="toggleSpeed()">x1</button>
         <button class="px-btn" id="btn-bgm" onclick="toggleBgm()">♪ON</button>
+        <button class="px-btn" id="btn-fs" onclick="toggleFullscreen()">⛶</button>
         <button class="px-btn pink" onclick="confirmQuit()">撤退</button>
       </div>
     </div>
@@ -112,7 +112,6 @@
     <div class="inv-grid" id="inventory-grid"></div>
   </div>
 </div>
-
 <div id="daily-modal" class="modal-overlay">
   <div class="px-box modal-box">
     <div class="modal-header">
@@ -223,6 +222,13 @@
         ・1T(兆)の壁であるWAVE 60に到達すると転生が可能になります。★と通常スキルをリセットする代わりに「🔮転生クリスタル」を得て、永久乗算バフを強化できます。
       </div>
     </div>
+  </div>
+</div>
+
+<div id="reward-modal" class="modal-overlay">
+  <div class="px-box modal-box">
+    <div class="modal-header"><span style="color:var(--yellow);font-size:15px;">★ WAVE CLEAR! 報酬を選択</span></div>
+    <div class="modal-body" id="reward-choices"></div>
   </div>
 </div>
 
