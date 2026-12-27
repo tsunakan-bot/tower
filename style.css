@@ -687,3 +687,7 @@ body {
   flex-direction: column;
   gap: 6px;
 }
+
+.px-btn.orange { border-color: var(--orange); color: var(--orange); position: relative; }
+.new-badge { background: var(--pink); color: #fff; font-size: 9px; padding: 1px 4px; margin-left: 4px; font-weight: bold; }
+.news-card { padding: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.5; }
