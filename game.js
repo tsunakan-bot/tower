@@ -1511,3 +1511,8 @@ function toggleFullscreen() {
     exitFs.call(doc);
   }
 }
+window.recoverOldSaveData = function() {};
+window.addEventListener('load', () => {
+  const sub = document.querySelector('.title-sub');
+  if (sub) sub.textContent = '― 六角形数式防衛 Ver.4.2 (更新済) ―';
+});
