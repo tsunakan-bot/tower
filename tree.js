@@ -35,7 +35,6 @@ function renderSkillTree() {
   const svg = document.getElementById('treeLines');
   if (!container) return;
 
-  // 親コンテナ自体に枠サイズと相対配置を強制適用
   const wrap = container.parentElement && container.parentElement.id !== 'tree-modal'
     ? container.parentElement
     : container;
@@ -50,17 +49,18 @@ function renderSkillTree() {
   container.innerHTML = '';
   if (svg) svg.innerHTML = '';
 
-  // 接続線の描画
+  const svgNS = 'http:_/_/_www_._w3_._org/2000/svg'.replace(/_/g, '');
+
   if (svg) {
     SKILL_NODES.forEach(node => {
       if (!node.parent) return;
       const pNode = SKILL_NODES.find(n => n.id === node.parent);
       if (!pNode) return;
-      const line = document.createElementNS('http://w3.org', 'line');
+      const line = document.createElementNS(svgNS, 'line');
       line.setAttribute('x1', `${pNode.x}%`);
-      line.setAttribute('y1', `${pNode.y}%`);
+      line.setAttribute('y1', `${10 + pNode.y * 0.8}%`);
       line.setAttribute('x2', `${node.x}%`);
-      line.setAttribute('y2', `${node.y}%`);
+      line.setAttribute('y2', `${10 + node.y * 0.8}%`);
       const unlocked = isNodeUnlocked(node);
       line.setAttribute('stroke', unlocked ? '#4cc9f0' : '#2b2d42');
       line.setAttribute('stroke-width', unlocked ? '3' : '2');
@@ -68,7 +68,6 @@ function renderSkillTree() {
     });
   }
 
-  // ノード配置（上下端が見切れないよう 10%〜90% の範囲に収める）
   SKILL_NODES.forEach(node => {
     const lv = getSkillLv(node.id);
     const unlocked = isNodeUnlocked(node);
@@ -87,7 +86,6 @@ function renderSkillTree() {
     container.appendChild(el);
   });
 
-  // 詳細インスペクター更新
   const insp = document.getElementById('tree-inspector');
   const sel = SKILL_NODES.find(n => n.id === selectedSkillId) || SKILL_NODES[0];
   if (insp && sel) {
